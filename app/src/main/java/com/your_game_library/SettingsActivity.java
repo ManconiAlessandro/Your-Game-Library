@@ -52,6 +52,7 @@ public class SettingsActivity extends AppCompatActivity {
         findViewById(R.id.btnNextCloudSync).setOnClickListener(v -> {
             startActivity(new Intent(this, NextCloudSyncActivity.class));
         });
+        findViewById(R.id.btnApiKeys).setOnClickListener(v -> startActivity(new Intent(this, ApiKeysActivity.class)));
         RadioGroup radioGroup = findViewById(R.id.radioGroupTable);
         RadioButton radioList = findViewById(R.id.radioList);
         RadioButton radioGrid = findViewById(R.id.radioGrid);

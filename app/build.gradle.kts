@@ -1,26 +1,11 @@
-import java.util.Properties
-
 plugins {
     alias(libs.plugins.android.application)
-}
-
-// 1. Виправлено зчитування local.properties
-val localProperties = Properties()
-val localPropertiesFile = rootProject.file("local.properties")
-if (localPropertiesFile.exists()) {
-    localPropertiesFile.inputStream().use { localProperties.load(it) }
 }
 
 android {
     namespace = "com.your_game_library"
     compileSdk = 36
 
-    externalNativeBuild {
-        cmake {
-            path = file("src/main/cpp/CMakeLists.txt")
-            version = "3.22.1"
-        }
-}
     defaultConfig {
         applicationId = "com.mygamelibrary"
         minSdk = 24
@@ -28,16 +13,7 @@ android {
         versionCode = 8
         versionName = "1.3.1"
 
-        // 2. Виправлено синтаксис buildConfigField
-        buildConfigField("String", "IGDB_ID", "\"${localProperties.getProperty("IGDB_CLIENT_ID")}\"")
-        buildConfigField("String", "IGDB_SECRET", "\"${localProperties.getProperty("IGDB_CLIENT_SECRET")}\"")
-
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        externalNativeBuild {
-            cmake {
-                cppFlags("")
-            }
-        }
     }
 
     buildTypes {
@@ -55,13 +31,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
-    }
-
-    externalNativeBuild {
-        cmake {
-            path = file("src/main/cpp/CMakeLists.txt")
-            version = "3.22.1"
-        }
     }
 
     testOptions {

@@ -56,8 +56,6 @@ public class SteamSyncActivity extends AppCompatActivity {
     private static final String KEY_STEAM_COUNTRY = "steam_country_code";
     private static final String KEY_STEAM_NEVER_PLAYED = "steam_import_never_played";
 
-    private final String STEAM_API_KEY = Config.STEAM_API_KEY;
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -151,6 +149,11 @@ public class SteamSyncActivity extends AppCompatActivity {
                     .putString(KEY_STEAM_COUNTRY, countryCode)
                     .apply();
 
+            // The import also reads the data of the games from IGDB.
+            if (!Config.hasSteamKey(this) || !Config.hasIgdbKeys(this)) {
+                ApiKeysActivity.ask(this, R.string.keys_missing_steam, false);
+                return;
+            }
             fetchSteamLibraryPreview(steamId);
         });
 
@@ -232,7 +235,7 @@ public class SteamSyncActivity extends AppCompatActivity {
         btnFetchPreview.setEnabled(false);
         btnFetchPreview.setText("Fetching...");
 
-        steamApi.getOwnedGames(STEAM_API_KEY, steamId, true, "json").enqueue(new Callback<SteamResponse>() {
+        steamApi.getOwnedGames(Config.getSteamApiKey(this), steamId, true, "json").enqueue(new Callback<SteamResponse>() {
             @Override
             public void onResponse(Call<SteamResponse> call, Response<SteamResponse> response) {
                 btnFetchPreview.setEnabled(true);
@@ -247,6 +250,8 @@ public class SteamSyncActivity extends AppCompatActivity {
                     }
 
                     showLibrary(games);
+                } else if (response.code() == 401 || response.code() == 403) {
+                    Toast.makeText(SteamSyncActivity.this, R.string.keys_refused_steam, Toast.LENGTH_LONG).show();
                 } else {
                     Toast.makeText(SteamSyncActivity.this, "Error fetching data.", Toast.LENGTH_LONG).show();
                 }

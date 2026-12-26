@@ -34,8 +34,6 @@ public class SimilarGamesActivity extends AppCompatActivity {
     private int targetGameId = -1;
     private String targetGameName = "";
 
-    private final String CLIENT_ID = Config.IGDB_CLIENT_ID;
-    private final String CLIENT_SECRET = Config.IGDB_CLIENT_SECRET;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -85,7 +83,11 @@ public class SimilarGamesActivity extends AppCompatActivity {
     }
 
     private void fetchTokenAndLoadInitialGames() {
-        igdbApi.getToken(CLIENT_ID, CLIENT_SECRET, "client_credentials").enqueue(new Callback<TokenResponse>() {
+        if (!Config.hasIgdbKeys(this)) {
+            ApiKeysActivity.ask(this, R.string.keys_missing_igdb, true);
+            return;
+        }
+        igdbApi.getToken(clientId(), Config.getIgdbClientSecret(getApplicationContext()), "client_credentials").enqueue(new Callback<TokenResponse>() {
             @Override
             public void onResponse(Call<TokenResponse> call, Response<TokenResponse> response) {
                 if (response.isSuccessful() && response.body() != null) {
@@ -121,7 +123,7 @@ public class SimilarGamesActivity extends AppCompatActivity {
 
         String body = buildIgdbQuery();
 
-        igdbApi.getGames(CLIENT_ID, accessToken, body).enqueue(new Callback<List<IgdbGame>>() {
+        igdbApi.getGames(clientId(), accessToken, body).enqueue(new Callback<List<IgdbGame>>() {
             @Override
             public void onResponse(Call<List<IgdbGame>> call, Response<List<IgdbGame>> response) {
                 if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
@@ -161,5 +163,9 @@ public class SimilarGamesActivity extends AppCompatActivity {
                 isLoading = false;
             }
         });
+    }
+
+    private String clientId() {
+        return Config.getIgdbClientId(this);
     }
 }

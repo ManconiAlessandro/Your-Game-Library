@@ -42,7 +42,7 @@ import retrofit2.Call;
 import retrofit2.Response;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 34, shadows = StoppedGamesTest.KeysWithoutNativeLibrary.class)
+@Config(sdk = 34)
 public class ExploreSelectionTest {
 
     private GameDatabaseHelper db;
@@ -56,6 +56,7 @@ public class ExploreSelectionTest {
         System.setProperty("https.proxyPort", "9");
         resetSingleton();
         db = GameDatabaseHelper.getInstance(RuntimeEnvironment.getApplication());
+        com.your_game_library.Config.save(RuntimeEnvironment.getApplication(), "id", "secret", "");
     }
 
     @After

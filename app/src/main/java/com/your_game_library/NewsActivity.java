@@ -21,8 +21,8 @@ import retrofit2.Response;
 
 public class NewsActivity extends AppCompatActivity {
 
-    private static final String API_KEY = "d75aba39f4d74c88b45eadc29f4e168c";
-    private static final String API_KEY2 = "pub_8a0f37e3f4ed48cdada8af49e984e865";
+    private static final String API_KEY = "";
+    private static final String API_KEY2 = "";
     private String currentCategory = "all";
     private RecyclerView recyclerView;
     private NewsAdapter adapter;

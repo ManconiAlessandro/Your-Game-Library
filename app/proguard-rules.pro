@@ -21,9 +21,6 @@
     native <methods>;
 }
 
-# Keep the Config class intact
--keep class com.your_game_library.Config { *; }
--keepclassmembers class com.your_game_library.Config { *; }
 # Uncomment this to preserve the line number information for
 # debugging stack traces.
 #-keepattributes SourceFile,LineNumberTable

@@ -29,7 +29,7 @@ import java.util.Collections;
 import java.util.List;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 34, shadows = StoppedGamesTest.KeysWithoutNativeLibrary.class)
+@Config(sdk = 34)
 public class SteamImportTest {
 
     private static SteamResponse.SteamGame steam(int id, String name, int minutes) {

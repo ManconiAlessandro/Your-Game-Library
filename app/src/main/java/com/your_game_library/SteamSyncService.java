@@ -41,9 +41,6 @@ public class SteamSyncService extends Service {
     private GameDatabaseHelper dbHelper;
     private String igdbToken = null;
 
-    private final String IGDB_CLIENT_ID = Config.IGDB_CLIENT_ID;
-    private final String IGDB_CLIENT_SECRET = Config.IGDB_CLIENT_SECRET;
-
     @Override
     public void onCreate() {
         super.onCreate();
@@ -74,7 +71,7 @@ public class SteamSyncService extends Service {
 
         new Thread(() -> {
             try {
-                Call<TokenResponse> call = igdbApi.getToken(IGDB_CLIENT_ID, IGDB_CLIENT_SECRET, "client_credentials");
+                Call<TokenResponse> call = igdbApi.getToken(Config.getIgdbClientId(this), Config.getIgdbClientSecret(this), "client_credentials");
                 Response<TokenResponse> response = call.execute();
 
                 if (response.isSuccessful() && response.body() != null) {
@@ -154,7 +151,7 @@ public class SteamSyncService extends Service {
         String query = "fields name, summary, cover.url, genres.name, platforms.name, aggregated_rating; search \"" + cleanName + "\"; limit 5;";
 
         try {
-            Response<List<IgdbGame>> response = igdbApi.getGames(IGDB_CLIENT_ID, igdbToken, query).execute();
+            Response<List<IgdbGame>> response = igdbApi.getGames(Config.getIgdbClientId(this), igdbToken, query).execute();
 
             if (response.isSuccessful() && response.body() != null) {
                 IgdbGame igdb = findBestMatch(response.body(), sg.name);

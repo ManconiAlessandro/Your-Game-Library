@@ -27,8 +27,6 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
-import org.robolectric.annotation.Implementation;
-import org.robolectric.annotation.Implements;
 import org.robolectric.shadows.ShadowDialog;
 
 import java.lang.reflect.Field;
@@ -38,31 +36,8 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 34, shadows = StoppedGamesTest.KeysWithoutNativeLibrary.class)
+@Config(sdk = 34)
 public class StoppedGamesTest {
-
-    /** The native library with the API keys only loads on Android: here the keys are fake. */
-    @Implements(com.your_game_library.Config.class)
-    public static class KeysWithoutNativeLibrary {
-        @Implementation
-        protected static void __staticInitializer__() {
-        }
-
-        @Implementation
-        protected static String getIgdbClientId() {
-            return "test";
-        }
-
-        @Implementation
-        protected static String getIgdbClientSecret() {
-            return "test";
-        }
-
-        @Implementation
-        protected static String getSteamAPIKEY() {
-            return "test";
-        }
-    }
 
     private Context context;
     private GameDatabaseHelper db;

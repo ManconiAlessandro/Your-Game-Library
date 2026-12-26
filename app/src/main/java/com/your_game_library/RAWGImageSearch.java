@@ -19,7 +19,7 @@ import java.util.Scanner;
 
 public class RAWGImageSearch {
 
-    private static final String API_KEY = "53e4f996a60a48a7b08f49a75587fd3d"; // вставити свій ключ
+    private static final String API_KEY = ""; // вставити свій ключ
     private static final String BASE_URL = "https://api.rawg.io/api/games?key=" + API_KEY + "&search=";
 
     private Context context;

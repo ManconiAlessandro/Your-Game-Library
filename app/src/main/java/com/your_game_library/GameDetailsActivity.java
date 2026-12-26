@@ -58,9 +58,6 @@ public class GameDetailsActivity extends AppCompatActivity {
     private LinearLayout steamPriceContainer;
     private TextView tvSteamDiscount, tvSteamOriginalPrice, tvSteamFinalPrice;
 
-    // IGDB Credentials
-    String CLIENT_ID = Config.IGDB_CLIENT_ID;
-    String CLIENT_SECRET = Config.IGDB_CLIENT_SECRET;
 
     private Game game;
     private int gameId = -1;
@@ -256,7 +253,11 @@ public class GameDetailsActivity extends AppCompatActivity {
     }
 
     private void fetchIgdbTokenAndData() {
-        igdbApi.getToken(CLIENT_ID, CLIENT_SECRET, "client_credentials")
+        if (!Config.hasIgdbKeys(this)) {
+            ApiKeysActivity.ask(this, R.string.keys_missing_igdb, true);
+            return;
+        }
+        igdbApi.getToken(clientId(), Config.getIgdbClientSecret(getApplicationContext()), "client_credentials")
                 .enqueue(new Callback<TokenResponse>() {
                     @Override
                     public void onResponse(Call<TokenResponse> call, Response<TokenResponse> response) {
@@ -287,7 +288,7 @@ public class GameDetailsActivity extends AppCompatActivity {
             String cleanName = gameNameFromIntent.replace("\"", "");
             String searchIdQuery = "fields id; search \"" + cleanName + "\"; limit 1;";
 
-            igdbApi.getGames(CLIENT_ID, token, searchIdQuery).enqueue(new Callback<List<IgdbGame>>() {
+            igdbApi.getGames(clientId(), token, searchIdQuery).enqueue(new Callback<List<IgdbGame>>() {
                 @Override
                 public void onResponse(Call<List<IgdbGame>> call, Response<List<IgdbGame>> response) {
                     if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
@@ -308,7 +309,7 @@ public class GameDetailsActivity extends AppCompatActivity {
     private void fetchSeriesData(String token, int gameId) {
         String query = "fields name, games.name, games.id; where games = (" + gameId + ");";
 
-        igdbApi.getCollections(CLIENT_ID, token, query).enqueue(new Callback<List<IgdbGame.IgdbSeries>>() {
+        igdbApi.getCollections(clientId(), token, query).enqueue(new Callback<List<IgdbGame.IgdbSeries>>() {
             @Override
             public void onResponse(Call<List<IgdbGame.IgdbSeries>> call, Response<List<IgdbGame.IgdbSeries>> response) {
                 if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
@@ -359,7 +360,7 @@ public class GameDetailsActivity extends AppCompatActivity {
     }
 
     private void executeDeepFetch(String token, String query) {
-        igdbApi.getGames(CLIENT_ID, token, query).enqueue(new Callback<List<IgdbGame>>() {
+        igdbApi.getGames(clientId(), token, query).enqueue(new Callback<List<IgdbGame>>() {
             @Override
             public void onResponse(Call<List<IgdbGame>> call, Response<List<IgdbGame>> response) {
                 if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
@@ -376,7 +377,7 @@ public class GameDetailsActivity extends AppCompatActivity {
     private void fetchTimeToBeatData(String token, int igdbId) {
         String query = "fields hastily, normally, completely; where game_id = " + igdbId + ";";
 
-        igdbApi.getTimeToBeat(CLIENT_ID, token, query).enqueue(new Callback<List<IgdbTimeToBeat>>() {
+        igdbApi.getTimeToBeat(clientId(), token, query).enqueue(new Callback<List<IgdbTimeToBeat>>() {
             @Override
             public void onResponse(Call<List<IgdbTimeToBeat>> call, Response<List<IgdbTimeToBeat>> response) {
                 if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
@@ -1267,5 +1268,9 @@ public class GameDetailsActivity extends AppCompatActivity {
 
     private void showToast(String message) {
         runOnUiThread(() -> Toast.makeText(this, message, Toast.LENGTH_SHORT).show());
+    }
+
+    private String clientId() {
+        return Config.getIgdbClientId(this);
     }
 }

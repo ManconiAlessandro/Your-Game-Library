@@ -1,6 +1,6 @@
 # 🎮 MyGameLibrary
 
-> Fork of [Your Game Library](https://github.com/Vagabond1314/Your-Game-Library) by Vagabond1314, distributed under GPL-3.0.
+> Fork of [Your Game Library](https://github.com/Vagabond1314/Your-Game-Library) by Vagabond1314, modified since December 2026 and distributed under GPL-3.0. See [NOTICE](NOTICE.md) for the changes. Not affiliated with the original author.
 
 A clean, modern, and open-source Android application to track your video game collection, manage your backlog, log playtime, and analyze your gaming statistics.
 
@@ -39,24 +39,34 @@ A clean, modern, and open-source Android application to track your video game co
 
 To build this app locally using Android Studio or the command line:
 
-1. **Clone the repository:**
+1. Clone this repository and open its folder.
+
+2. Build the APK (on Windows, use `gradlew.bat`):
+
    ```bash
-   git clone https://github.com/Vagabond1314/Your-Game-Library.git
-   cd Your-Game-Library
+   ./gradlew assembleRelease
+   ```
 
-2.  Build the APK:
+3. The unsigned APK is in `app/build/outputs/apk/release/`: sign it with your own key before installing it.
 
-    ./gradlew assembleRelease
+---
 
-    (On Windows, use gradlew.bat assembleRelease)
+## 🔑 API keys
 
-3.  The generated APK will be located in app/build/outputs/apk/release/.
+The app and its source code contain no API keys. Enter your own in **Settings → API keys**:
 
-🔌 API & Credits
+* **IGDB** (Explore and game details, free): register an application in the [Twitch developer console](https://dev.twitch.tv/console/apps) with redirect URL `http://localhost` and client type *Confidential*, then copy its Client ID and a new Client Secret.
+* **Steam** (only for Steam Sync): get a [Steam Web API key](https://steamcommunity.com/dev/apikey). It is tied to your account: do not share it.
 
-  - Game data and cover images are provided by IGDB (Internet Game Database).
+The keys stay on the phone and are left out of its backups. Never commit them.
 
-📄 License
+---
 
-This project is licensed under the GNU General Public License v3.0 (or your
-chosen license) - see the LICENSE file for details.
+## 🔌 Credits
+
+* Original app: [Your Game Library](https://github.com/Vagabond1314/Your-Game-Library) by Vagabond1314.
+* Game data and cover images: [IGDB](https://www.igdb.com) (Internet Game Database).
+
+## 📄 License
+
+GNU General Public License v3.0, with no warranty: see [LICENSE](LICENSE).

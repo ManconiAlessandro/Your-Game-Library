@@ -61,6 +61,7 @@ public class ExploreActivity extends AppCompatActivity {
     private IgdbApiService igdbApi;
     private TwitchAuthApiService twitchAuthApi; // Separate Retrofit for Twitch Token!
     private String accessToken = null;
+    private boolean waitingForKeys = false;
 
     private List<IgdbGame> games = new ArrayList<>();
     private boolean isLoading = false;
@@ -166,6 +167,8 @@ public class ExploreActivity extends AppCompatActivity {
         super.onResume();
         // The status may have changed in the details of a game.
         refreshStatuses();
+        // Back from the API keys screen.
+        if (waitingForKeys && Config.hasIgdbKeys(this)) fetchTokenAndLoadInitialGames();
     }
 
     private void refreshStatuses() {
@@ -868,18 +871,18 @@ public class ExploreActivity extends AppCompatActivity {
     }
 
     private String getClientSecret() {
-        return Config.getIgdbClientSecret();
+        return Config.getIgdbClientSecret(this);
     }
     private void fetchTokenAndLoadInitialGames() {
+        waitingForKeys = !Config.hasIgdbKeys(this);
+        if (waitingForKeys) {
+            progressBar.setVisibility(View.GONE);
+            ApiKeysActivity.ask(this, R.string.keys_missing_igdb, false);
+            return;
+        }
         progressBar.setVisibility(View.VISIBLE);
 
-        String clientId = getClientId().trim();
-        String clientSecret = getClientSecret().trim();
-
-        Log.d(TAG, "Client ID: " + clientId);
-        Log.d(TAG, "DEBUG Client ID: [" + clientId + "]");
-        Log.d(TAG, "DEBUG Client Secret length: " + clientSecret.length());
-        twitchAuthApi.getToken(clientId, clientSecret, "client_credentials").enqueue(new Callback<TokenResponse>() {
+        twitchAuthApi.getToken(getClientId(), getClientSecret(), "client_credentials").enqueue(new Callback<TokenResponse>() {
             @Override
             public void onResponse(Call<TokenResponse> call, Response<TokenResponse> response) {
                 if (response.isSuccessful() && response.body() != null) {
@@ -888,6 +891,8 @@ public class ExploreActivity extends AppCompatActivity {
                     fetchGames(false);
                 } else {
                     progressBar.setVisibility(View.GONE);
+                    waitingForKeys = true;
+                    Toast.makeText(ExploreActivity.this, R.string.keys_refused_igdb, Toast.LENGTH_LONG).show();
                     try {
                         String errorBody = response.errorBody() != null ? response.errorBody().string() : "empty";
                         Log.e(TAG, "Failed to get Twitch Token. HTTP " + response.code() + " Error: " + errorBody);
@@ -916,7 +921,7 @@ public class ExploreActivity extends AppCompatActivity {
             adapter.notifyDataSetChanged();
         }
 
-        String clientId = Config.getIgdbClientId();
+        String clientId = getClientId();
 
         igdbApi.getGames(clientId, accessToken, buildIgdbQuery()).enqueue(new Callback<List<IgdbGame>>() {
             @Override
@@ -955,6 +960,6 @@ public class ExploreActivity extends AppCompatActivity {
     }
 
     private String getClientId() {
-        return Config.getIgdbClientId(); // Or Config.INSTANCE.getIgdbClientId() if Config is Kotlin
+        return Config.getIgdbClientId(this);
     }
 }

@@ -8,3 +8,7 @@
   • Custom Lists: Create custom game lists tailored to your taste, complete with custom cover images and primary theme colors.
   • Random Game Spinner: Can't decide what to play next? Spin the wheel to pick a random game from your collection.
   • In-Depth Statistics: Visualize your gaming habits with detailed stats on total hours spent, total games finished, your most-played genres, and earned achievements.
+
+  You need your own free IGDB key to search games, and a Steam key to import your Steam library.
+
+  Modified version of Your Game Library by Vagabond1314. Free software under GPL-3.0.

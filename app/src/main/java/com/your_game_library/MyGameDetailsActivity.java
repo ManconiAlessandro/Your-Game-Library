@@ -55,8 +55,6 @@ public class MyGameDetailsActivity extends AppCompatActivity {
     private TextView tvStorylineHint;
 
     private IgdbApiService igdbApi;
-    String CLIENT_ID = Config.IGDB_CLIENT_ID;
-    String CLIENT_SECRET = Config.IGDB_CLIENT_SECRET;
     private boolean isTagsExpanded = false; // Чи розгорнуті теги
     private boolean isSimilarExpanded = false;
     private boolean isSeriesExpanded = false;
@@ -1507,7 +1505,7 @@ public class MyGameDetailsActivity extends AppCompatActivity {
     private void fetchSeriesData(String token, int igdbId) {
         String query = "fields name, games.name, games.id; where games = (" + igdbId + ");";
 
-        igdbApi.getCollections(CLIENT_ID, token, query).enqueue(new Callback<List<IgdbGame.IgdbSeries>>() {
+        igdbApi.getCollections(clientId(), token, query).enqueue(new Callback<List<IgdbGame.IgdbSeries>>() {
             @Override
             public void onResponse(Call<List<IgdbGame.IgdbSeries>> call, Response<List<IgdbGame.IgdbSeries>> response) {
                 if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
@@ -1563,10 +1561,11 @@ public class MyGameDetailsActivity extends AppCompatActivity {
         }
     }
     private void fetchMissingDataFromIgdb() {
-        if (isFetching) return;
+        // The game is already in the library: without keys it is shown as it is.
+        if (isFetching || !Config.hasIgdbKeys(this)) return;
         isFetching = true;
 
-        igdbApi.getToken(CLIENT_ID, CLIENT_SECRET, "client_credentials").enqueue(new Callback<TokenResponse>() {
+        igdbApi.getToken(clientId(), Config.getIgdbClientSecret(getApplicationContext()), "client_credentials").enqueue(new Callback<TokenResponse>() {
             @Override
             public void onResponse(Call<TokenResponse> call, Response<TokenResponse> response) {
                 if (response.isSuccessful() && response.body() != null) {
@@ -1593,7 +1592,7 @@ public class MyGameDetailsActivity extends AppCompatActivity {
                         query = fields + " search \"" + cleanName + "\"; limit 10;";
                     }
 
-                    igdbApi.getGames(CLIENT_ID, token, query).enqueue(new Callback<List<IgdbGame>>() {
+                    igdbApi.getGames(clientId(), token, query).enqueue(new Callback<List<IgdbGame>>() {
                         @Override
                         public void onResponse(Call<List<IgdbGame>> call, Response<List<IgdbGame>> response) {
                             if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
@@ -1799,7 +1798,7 @@ public class MyGameDetailsActivity extends AppCompatActivity {
         // Використовуємо реальний ID сервера (igdbId)
         String query = "fields hastily, normally, completely; where game_id = " + igdbId + ";";
 
-        igdbApi.getTimeToBeat(CLIENT_ID, token, query).enqueue(new Callback<List<IgdbTimeToBeat>>() {
+        igdbApi.getTimeToBeat(clientId(), token, query).enqueue(new Callback<List<IgdbTimeToBeat>>() {
             @Override
             public void onResponse(Call<List<IgdbTimeToBeat>> call, Response<List<IgdbTimeToBeat>> response) {
                 if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
@@ -1845,7 +1844,7 @@ public class MyGameDetailsActivity extends AppCompatActivity {
 //        String cleanName = game.getName().replaceAll("[^a-zA-Z0-9 ]", "");
 //        String query = "fields id, name, slug; search \"" + cleanName + "\"; limit 1;";
 //
-//        igdbApi.getGames(CLIENT_ID, token, query).enqueue(new Callback<List<IgdbGame>>() {
+//        igdbApi.getGames(clientId(), token, query).enqueue(new Callback<List<IgdbGame>>() {
 //            @Override
 //            public void onResponse(Call<List<IgdbGame>> call, Response<List<IgdbGame>> response) {
 //                if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
@@ -2105,5 +2104,9 @@ public class MyGameDetailsActivity extends AppCompatActivity {
         dialog.show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(Color);
         dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(Color);
+    }
+
+    private String clientId() {
+        return Config.getIgdbClientId(this);
     }
 }

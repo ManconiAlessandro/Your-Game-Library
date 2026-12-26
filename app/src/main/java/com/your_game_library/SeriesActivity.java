@@ -34,8 +34,6 @@ public class SeriesActivity extends AppCompatActivity {
     private int targetGameId = -1;
     private String targetGameName = "";
 
-    private final String CLIENT_ID = Config.IGDB_CLIENT_ID;
-    private final String CLIENT_SECRET = Config.IGDB_CLIENT_SECRET;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -80,7 +78,11 @@ public class SeriesActivity extends AppCompatActivity {
     }
 
     private void fetchTokenAndLoadInitialGames() {
-        igdbApi.getToken(CLIENT_ID, CLIENT_SECRET, "client_credentials").enqueue(new Callback<TokenResponse>() {
+        if (!Config.hasIgdbKeys(this)) {
+            ApiKeysActivity.ask(this, R.string.keys_missing_igdb, true);
+            return;
+        }
+        igdbApi.getToken(clientId(), Config.getIgdbClientSecret(getApplicationContext()), "client_credentials").enqueue(new Callback<TokenResponse>() {
             @Override
             public void onResponse(Call<TokenResponse> call, Response<TokenResponse> response) {
                 if (response.isSuccessful() && response.body() != null) {
@@ -131,7 +133,7 @@ public class SeriesActivity extends AppCompatActivity {
 
         Log.d("IGDB_SERIES", "Запит до /collections: " + collectionQuery);
 
-        igdbApi.getCollections(CLIENT_ID, accessToken, collectionQuery).enqueue(new Callback<List<IgdbGame.IgdbSeries>>() {
+        igdbApi.getCollections(clientId(), accessToken, collectionQuery).enqueue(new Callback<List<IgdbGame.IgdbSeries>>() {
             @Override
             public void onResponse(Call<List<IgdbGame.IgdbSeries>> call, Response<List<IgdbGame.IgdbSeries>> response) {
                 if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
@@ -159,7 +161,7 @@ public class SeriesActivity extends AppCompatActivity {
 
         Log.d("IGDB_SERIES", "Запит до /franchises: " + franchiseQuery);
 
-        igdbApi.getFranchises(CLIENT_ID, accessToken, franchiseQuery).enqueue(new Callback<List<IgdbGame.IgdbSeries>>() {
+        igdbApi.getFranchises(clientId(), accessToken, franchiseQuery).enqueue(new Callback<List<IgdbGame.IgdbSeries>>() {
             @Override
             public void onResponse(Call<List<IgdbGame.IgdbSeries>> call, Response<List<IgdbGame.IgdbSeries>> response) {
                 if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
@@ -210,5 +212,9 @@ public class SeriesActivity extends AppCompatActivity {
         progressBar.setVisibility(View.GONE);
         isLoading = false;
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+    }
+
+    private String clientId() {
+        return Config.getIgdbClientId(this);
     }
 }

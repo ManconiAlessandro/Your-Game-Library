@@ -30,7 +30,7 @@ import java.util.Arrays;
 
 /** The Beaten sheet, opened from the details of a game and from the Edit screen. */
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 34, shadows = StoppedGamesTest.KeysWithoutNativeLibrary.class)
+@Config(sdk = 34)
 public class BeatenSheetTest {
 
     private Context context;
