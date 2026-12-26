@@ -39,6 +39,8 @@
         <string name="selection_in_collection">Already in the collection: %d</string>
         <string name="selection_failed">Not added, still selected: %d</string>
         <string name="selection_error">Could not reach IGDB. Nothing was added: try again.</string>
+        <string name="steam_never_played">Import never played games (%d)</string>
+        <string name="steam_games_shown">Games: %1$d of %2$d</string>
         <string name="default_count">0</string>
     <string name="appwidget_text">EXAMPLE</string>
     <string name="add_widget">Add widget</string>

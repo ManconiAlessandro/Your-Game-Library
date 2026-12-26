@@ -301,6 +301,81 @@ public class ExploreSelectionTest {
         assertTrue(activity.isFinishing());
     }
 
+    /** Text of the status badge, null when hidden. */
+    private static String badge(ExploreActivity activity, int position) {
+        View card = card(activity, position);
+        if (card.findViewById(R.id.llTimeSpentPlaying).getVisibility() != View.VISIBLE) return null;
+        return ((TextView) card.findViewById(R.id.tvGameTimeSpentPlaying)).getText().toString();
+    }
+
+    private void save(int id, String name, String category, String outcome) {
+        Game game = StoppedGamesTest.game(name, category, null);
+        game.setId(id);
+        if (outcome != null) game.markStopped(outcome, null, null, null);
+        db.addGame(game);
+    }
+
+    @Test
+    public void everyStatusHasItsBadge() {
+        save(1, "A", "playing", null);
+        save(2, "B", "planned", null);
+        save(3, "C", "completed", null);
+        save(4, "D", "stopped", Game.OUTCOME_PAUSED);
+        save(5, "E", "stopped", Game.OUTCOME_DROPPED);
+        LibraryStatuses library = db.getLibraryStatuses();
+        assertEquals(LibraryStatuses.Status.PLAYING, library.find(igdb(1, "A")));
+        assertEquals(LibraryStatuses.Status.PLANNED, library.find(igdb(2, "B")));
+        assertEquals(LibraryStatuses.Status.BEATEN, library.find(igdb(3, "C")));
+        assertEquals(LibraryStatuses.Status.PAUSED, library.find(igdb(4, "D")));
+        assertEquals(LibraryStatuses.Status.DROPPED, library.find(igdb(5, "E")));
+        assertNull(library.find(igdb(6, "F")));
+        assertNull(library.find(igdb(7, null)));
+    }
+
+    @Test
+    public void badgeShowsLibraryGamesInListAndGrid() throws Exception {
+        save(101, "Another title", "completed", null);
+        // Same game, saved by hand or by Steam with another id.
+        save(7, "Game 102", "stopped", Game.OUTCOME_DROPPED);
+        ExploreActivity activity = Robolectric.buildActivity(ExploreActivity.class).setup().get();
+        fill(activity);
+        for (int layout = 0; layout < 2; layout++) {
+            assertEquals("Beaten", badge(activity, 0));
+            assertEquals("Dropped", badge(activity, 1));
+            assertNull(badge(activity, 2));
+            activity.findViewById(R.id.btnToggleLayout).performClick();
+            layout(activity.findViewById(R.id.recyclerRawg));
+        }
+    }
+
+    @Test
+    public void badgeFollowsTheChangesOfTheLibrary() throws Exception {
+        ActivityController<ExploreActivity> screen = Robolectric.buildActivity(ExploreActivity.class).setup();
+        ExploreActivity activity = screen.get();
+        fill(activity);
+        assertNull(badge(activity, 0));
+
+        // Added from the details, then back to the list.
+        screen.pause();
+        save(101, "Game 101", "playing", null);
+        screen.resume();
+        layout(activity.findViewById(R.id.recyclerRawg));
+        assertEquals("Playing", badge(activity, 0));
+
+        // Added with the multiple selection.
+        card(activity, 1).performLongClick();
+        choose(activity, 1);
+        waitFor(() -> activity.findViewById(R.id.selectionBar).getVisibility() == View.GONE);
+        layout(activity.findViewById(R.id.recyclerRawg));
+        assertEquals("Planned", badge(activity, 1));
+
+        screen.pause();
+        db.deleteGame(101);
+        screen.resume();
+        layout(activity.findViewById(R.id.recyclerRawg));
+        assertNull(badge(activity, 0));
+    }
+
     @Test
     public void selectionSurvivesRotation() throws Exception {
         ActivityController<ExploreActivity> first = Robolectric.buildActivity(ExploreActivity.class).setup();

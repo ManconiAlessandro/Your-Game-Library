@@ -9,6 +9,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.cardview.widget.CardView;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
@@ -37,6 +38,13 @@ public class IgdbAdapter extends RecyclerView.Adapter<IgdbAdapter.VH> {
 
     void setSelection(Selection selection) {
         this.selection = selection;
+    }
+
+    /** Games of the user; screens that do not set it show no status badge. */
+    private LibraryStatuses library;
+
+    void setLibrary(LibraryStatuses library) {
+        this.library = library;
     }
 
     // Оновлений конструктор
@@ -104,6 +112,7 @@ public class IgdbAdapter extends RecyclerView.Adapter<IgdbAdapter.VH> {
                 .into(holder.cover);
 
         // Решта логіки (кліки, анімації) залишається такою ж
+        showStatus(holder, g);
         showSelected(holder, g);
         if (selection != null) {
             holder.itemView.setOnLongClickListener(v -> {
@@ -124,6 +133,14 @@ public class IgdbAdapter extends RecyclerView.Adapter<IgdbAdapter.VH> {
             ctx.startActivity(intent);
         });
 }
+
+    private void showStatus(VH holder, IgdbGame game) {
+        LibraryStatuses.Status status = library == null ? null : library.find(game);
+        holder.badge.setVisibility(status == null ? View.GONE : View.VISIBLE);
+        if (status == null) return;
+        holder.badge.setCardBackgroundColor(ctx.getColor(status.color));
+        holder.badgeText.setText(status.label);
+    }
 
     private void showSelected(VH holder, IgdbGame game) {
         boolean selected = selection != null && selection.contains(game.id);
@@ -158,6 +175,8 @@ public class IgdbAdapter extends RecyclerView.Adapter<IgdbAdapter.VH> {
     static class VH extends RecyclerView.ViewHolder {
         ImageView cover;
         TextView title, sub;
+        final CardView badge;
+        final TextView badgeText;
         final android.graphics.drawable.Drawable foreground;
 
         VH(@NonNull View itemView) {
@@ -167,6 +186,8 @@ public class IgdbAdapter extends RecyclerView.Adapter<IgdbAdapter.VH> {
             cover = itemView.findViewById(R.id.gameImage);
             title = itemView.findViewById(R.id.gameName);
             sub = itemView.findViewById(R.id.gameRating);
+            badge = itemView.findViewById(R.id.llTimeSpentPlaying);
+            badgeText = itemView.findViewById(R.id.tvGameTimeSpentPlaying);
         }
     }
 }

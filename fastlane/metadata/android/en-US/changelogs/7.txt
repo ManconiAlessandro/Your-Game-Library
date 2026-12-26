@@ -1,0 +1,2 @@
+- Explore: a badge shows the status of the games already in your library
+- Steam import: choose whether to import the games you never played

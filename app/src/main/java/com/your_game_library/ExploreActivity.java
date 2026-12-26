@@ -86,6 +86,7 @@ public class ExploreActivity extends AppCompatActivity {
 
     /** IGDB ids of the selected games: they stay selected while the user searches or filters. */
     private final Set<Integer> selectedIds = new LinkedHashSet<>();
+    private LibraryStatuses library;
     private boolean selecting = false;
     private boolean saving = false;
     private View selectionBar;
@@ -160,6 +161,19 @@ public class ExploreActivity extends AppCompatActivity {
         return true;
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // The status may have changed in the details of a game.
+        refreshStatuses();
+    }
+
+    private void refreshStatuses() {
+        library = GameDatabaseHelper.getInstance(this).getLibraryStatuses();
+        adapter.setLibrary(library);
+        adapter.notifyDataSetChanged();
+    }
+
     private void stopSelecting() {
         selecting = false;
         selectedIds.clear();
@@ -179,6 +193,7 @@ public class ExploreActivity extends AppCompatActivity {
 
     private IgdbAdapter newAdapter(int layoutType) {
         IgdbAdapter newAdapter = new IgdbAdapter(this, games, layoutType);
+        newAdapter.setLibrary(library);
         newAdapter.setSelection(new IgdbAdapter.Selection() {
             @Override
             public boolean isActive() {
@@ -282,6 +297,7 @@ public class ExploreActivity extends AppCompatActivity {
         if (isFinishing() || isDestroyed()) return;
 
         saving = false;
+        refreshStatuses();
         if (result != null && result.failedIds.isEmpty()) {
             stopSelecting();
         } else {

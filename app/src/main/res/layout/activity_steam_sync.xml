@@ -118,6 +118,19 @@
             app:queryHint="Search fetched games..."
             app:queryBackground="@android:color/transparent" />
 
+        <CheckBox
+            android:id="@+id/cbNeverPlayed"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginBottom="8dp"
+            android:minHeight="48dp"
+            android:checked="true"
+            android:text="@string/steam_never_played"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp"
+            app:buttonTint="#58A870" />
+
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvSteamGames"
             android:layout_width="match_parent"

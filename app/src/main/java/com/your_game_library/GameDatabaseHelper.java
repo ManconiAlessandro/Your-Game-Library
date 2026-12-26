@@ -767,6 +767,12 @@ public class GameDatabaseHelper extends SQLiteOpenHelper {
         return count;
     }
 
+    LibraryStatuses getLibraryStatuses() {
+        try (Cursor cursor = getReadableDatabase().rawQuery("SELECT id, name, category, stopOutcome FROM games", null)) {
+            return new LibraryStatuses(cursor);
+        }
+    }
+
     public boolean isGameExists(String name) {
         SQLiteDatabase db = this.getReadableDatabase();
         Cursor cursor = db.rawQuery("SELECT id FROM games WHERE name=?", new String[]{name});

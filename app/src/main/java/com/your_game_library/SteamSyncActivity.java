@@ -7,6 +7,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.Spinner;
 import android.widget.TextView;
@@ -43,13 +44,17 @@ public class SteamSyncActivity extends AppCompatActivity {
 
     private SteamApiService steamApi;
     private List<SteamResponse.SteamGame> fetchedSteamGames = new ArrayList<>();
+    /** The fetched games without those left out by the "never played" checkbox. */
+    private final List<SteamResponse.SteamGame> shownSteamGames = new ArrayList<>();
     private List<SteamResponse.SteamGame> selectedGamesToSync = new ArrayList<>();
+    private CheckBox cbNeverPlayed;
     private SteamPreviewAdapter adapter;
     private boolean isAllSelected = true;
 
     private static final String PREF_NAME = "app_settings";
     private static final String KEY_STEAM_ID = "saved_steam_id";
     private static final String KEY_STEAM_COUNTRY = "steam_country_code";
+    private static final String KEY_STEAM_NEVER_PLAYED = "steam_import_never_played";
 
     private final String STEAM_API_KEY = Config.STEAM_API_KEY;
 
@@ -81,6 +86,8 @@ public class SteamSyncActivity extends AppCompatActivity {
         rvSteamGames = findViewById(R.id.rvSteamGames);
         svSteamGames = findViewById(R.id.svSteamGames);
 
+        cbNeverPlayed = findViewById(R.id.cbNeverPlayed);
+
         rvSteamGames.setLayoutManager(new LinearLayoutManager(this));
 
         // 1. ЗБЕРЕЖЕНИЙ STEAM ID
@@ -90,6 +97,18 @@ public class SteamSyncActivity extends AppCompatActivity {
             etSteamId.setText(savedSteamId);
             etSteamId.setSelection(savedSteamId.length());
         }
+
+        cbNeverPlayed.setChecked(prefs.getBoolean(KEY_STEAM_NEVER_PLAYED, true));
+        cbNeverPlayed.setOnCheckedChangeListener((button, include) -> {
+            prefs.edit().putBoolean(KEY_STEAM_NEVER_PLAYED, include).apply();
+            // The choices already made on the played games stay as they are.
+            for (SteamResponse.SteamGame game : fetchedSteamGames) {
+                if (!isNeverPlayed(game)) continue;
+                selectedGamesToSync.remove(game);
+                if (include && isAllSelected) selectedGamesToSync.add(game);
+            }
+            updateShownGames();
+        });
 
         // 2. ДИНАМІЧНИЙ СПИСОК КРАЇН
         List<String> countryList = new ArrayList<>();
@@ -139,7 +158,7 @@ public class SteamSyncActivity extends AppCompatActivity {
             isAllSelected = !isAllSelected;
             selectedGamesToSync.clear();
             if (isAllSelected) {
-                selectedGamesToSync.addAll(fetchedSteamGames);
+                selectedGamesToSync.addAll(shownSteamGames);
             }
             if (adapter != null) adapter.notifyDataSetChanged();
         });
@@ -179,6 +198,36 @@ public class SteamSyncActivity extends AppCompatActivity {
         });
     }
 
+    private static boolean isNeverPlayed(SteamResponse.SteamGame game) {
+        return game.playtime_forever == 0;
+    }
+
+    private void showLibrary(List<SteamResponse.SteamGame> games) {
+        fetchedSteamGames = games;
+        int neverPlayed = 0;
+        for (SteamResponse.SteamGame game : games) if (isNeverPlayed(game)) neverPlayed++;
+        cbNeverPlayed.setText(getString(R.string.steam_never_played, neverPlayed));
+
+        updateShownGames();
+        isAllSelected = true;
+        selectedGamesToSync.clear();
+        selectedGamesToSync.addAll(shownSteamGames);
+
+        llInputContainer.setVisibility(View.GONE);
+        llPreviewContainer.setVisibility(View.VISIBLE);
+    }
+
+    private void updateShownGames() {
+        shownSteamGames.clear();
+        for (SteamResponse.SteamGame game : fetchedSteamGames) {
+            if (cbNeverPlayed.isChecked() || !isNeverPlayed(game)) shownSteamGames.add(game);
+        }
+        tvPreviewGames.setText(getString(R.string.steam_games_shown, shownSteamGames.size(), fetchedSteamGames.size()));
+        adapter = new SteamPreviewAdapter(shownSteamGames, selectedGamesToSync);
+        adapter.filter(svSteamGames.getQuery().toString());
+        rvSteamGames.setAdapter(adapter);
+    }
+
     private void fetchSteamLibraryPreview(String steamId) {
         btnFetchPreview.setEnabled(false);
         btnFetchPreview.setText("Fetching...");
@@ -190,23 +239,14 @@ public class SteamSyncActivity extends AppCompatActivity {
                 btnFetchPreview.setText("FETCH LIBRARY");
 
                 if (response.isSuccessful() && response.body() != null && response.body().response.games != null) {
-                    fetchedSteamGames = response.body().response.games;
+                    List<SteamResponse.SteamGame> games = response.body().response.games;
 
-                    if (fetchedSteamGames.isEmpty()) {
+                    if (games.isEmpty()) {
                         Toast.makeText(SteamSyncActivity.this, "Profile is private or empty.", Toast.LENGTH_LONG).show();
                         return;
                     }
 
-                    selectedGamesToSync.clear();
-                    selectedGamesToSync.addAll(fetchedSteamGames);
-
-                    tvPreviewGames.setText("Found " + fetchedSteamGames.size() + " games");
-
-                    adapter = new SteamPreviewAdapter(fetchedSteamGames, selectedGamesToSync);
-                    rvSteamGames.setAdapter(adapter);
-
-                    llInputContainer.setVisibility(View.GONE);
-                    llPreviewContainer.setVisibility(View.VISIBLE);
+                    showLibrary(games);
                 } else {
                     Toast.makeText(SteamSyncActivity.this, "Error fetching data.", Toast.LENGTH_LONG).show();
                 }
