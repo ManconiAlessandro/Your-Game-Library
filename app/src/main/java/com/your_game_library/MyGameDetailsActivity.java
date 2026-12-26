@@ -368,7 +368,8 @@ public class MyGameDetailsActivity extends AppCompatActivity {
         SimpleDateFormat sdf = new SimpleDateFormat("dd.MM.yyyy", Locale.getDefault());
         String today = sdf.format(new Date());
 
-        String oldTime = "", oldPlays = "1", oldStart = "", oldEnd = "", oldReview = "";
+        // The hours are known before the game is beaten too: from Steam, the logbook or the Stopped sheet.
+        String oldTime = game.getHoursText(), oldPlays = "1", oldStart = "", oldEnd = "", oldReview = "";
         int oldTypePos = 0;
 
         // --- 1. ЧИТАННЯ ДАНИХ COMPLETED (Нові поля -> Фолбек опис) ---
@@ -379,41 +380,6 @@ public class MyGameDetailsActivity extends AppCompatActivity {
         String cleanDescBefore = fullDesc;
 
         if (game.getDateEndCompleted() != null && !game.getDateEndCompleted().isEmpty()) {
-
-            // SAFE FLOAT UNBOXING
-            float maxTime = 0f;
-            boolean hasTime = false;
-
-            // 1. Перевіряємо стандартне поле game.getTime()
-            if (game.getTime() != null && game.getTime() > 0) {
-                maxTime = game.getTime();
-                hasTime = true;
-            }
-
-            // 2. Перевіряємо всі логи з getPlaytimeLogs() і шукаємо найбільший
-            List<String> logs = game.getPlaytimeLogs();
-            if (logs != null && !logs.isEmpty()) {
-                for (String logStr : logs) {
-                    try {
-                        String[] parts = logStr.split("\\|");
-                        if (parts.length >= 2) {
-                            float logHours = Float.parseFloat(parts[1].trim());
-                            if (!hasTime || logHours > maxTime) {
-                                maxTime = logHours;
-                                hasTime = true;
-                            }
-                        }
-                    } catch (Exception ignored) {} // Захист від помилок формату
-                }
-            }
-
-            // 3. Записуємо найбільший знайдений час у oldTime
-            if (hasTime && maxTime > 0) {
-                float roundedTime = (float) Math.round(maxTime * 100) / 100f;
-                oldTime = String.valueOf(roundedTime);
-            } else {
-                oldTime = "";
-            }
 
             oldPlays = game.getPlays() != null ? String.valueOf(game.getPlays()) : "1";
             oldStart = game.getDateStartCompleted() != null ? game.getDateStartCompleted() : "";

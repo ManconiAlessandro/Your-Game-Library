@@ -151,8 +151,13 @@ public class Game {
         }
         return hours;
     }
+    /** Hours played for a form field, empty when unknown. */
+    public String getHoursText() {
+        float hours = getHoursPlayed();
+        return hours > 0 ? String.valueOf(Math.round(hours * 100) / 100f) : "";
+    }
     public Integer getUserRating() { return userRating; }
-    public void setUserRating(int userRating) { this.userRating = userRating; }
+    public void setUserRating(Integer userRating) { this.userRating = userRating; }
     public String getDateStartCompleted() { return dateStartCompleted; }
     public void setDateStartCompleted(String dateStartCompleted) { this.dateStartCompleted = dateStartCompleted; }
     public String getDateEndCompleted() { return dateEndCompleted; }

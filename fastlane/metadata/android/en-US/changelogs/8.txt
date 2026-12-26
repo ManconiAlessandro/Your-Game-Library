@@ -1,0 +1,2 @@
+- Fixed: hours imported from Steam were missing when moving a game to Beaten, and could be lost
+- Fixed: crash when saving a game to Beaten without a rating

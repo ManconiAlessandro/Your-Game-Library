@@ -381,6 +381,10 @@ public class AddGameActivity extends AppCompatActivity {
         sheet.show();
     }
 
+    /** Hours typed in the Beaten sheet; they count only once that sheet has been saved. */
+    private Float beatenHours;
+    private boolean beatenSheetSaved = false;
+
     private void showCompletedBottomSheet(int fallbackPosition) {
         com.google.android.material.bottomsheet.BottomSheetDialog sheet =
                 new com.google.android.material.bottomsheet.BottomSheetDialog(this, R.style.BottomSheetDialogTheme);
@@ -402,7 +406,8 @@ public class AddGameActivity extends AppCompatActivity {
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinnerType.setAdapter(adapter);
 
-        String oldTime = "", oldPlays = "1", oldStart = "", oldEnd = "";
+        Game current = stopDraft != null ? stopDraft : originalGame;
+        String oldTime = current != null ? current.getHoursText() : "", oldPlays = "1", oldStart = "", oldEnd = "";
         int oldTypePos = 0;
 
         if (!extractedCompletedStats.isEmpty()) {
@@ -515,6 +520,8 @@ public class AddGameActivity extends AppCompatActivity {
             stats.append("-----------------------------\n\n");
 
             extractedCompletedStats = stats.toString();
+            beatenSheetSaved = true;
+            beatenHours = time.isEmpty() ? null : parseSafe(time);
             previousSelectedPosition = spCategory.getSelectedItemPosition();
             sheet.dismiss();
         });
@@ -605,6 +612,7 @@ public class AddGameActivity extends AppCompatActivity {
             gameToSave.setStopReason(stop.getStopReason());
         }
         if (stopDraft != null && gameToSave.isStopped()) gameToSave.setTime(stopDraft.getTime());
+        if (beatenSheetSaved && "completed".equals(gameToSave.getCategory())) gameToSave.setTime(beatenHours);
         return gameToSave;
     }
 
