@@ -1,0 +1,2 @@
+- API keys: the app now comes without keys. Enter your own IGDB and Steam keys in Settings, API keys
+- Settings: license and credits to the original app
