@@ -35,6 +35,7 @@ public class StatsWidgetProvider extends AppWidgetProvider {
             views.setTextViewText(R.id.wPlayingCount, String.valueOf(stats.playing));
             views.setTextViewText(R.id.wPlannedCount, String.valueOf(stats.planned));
             views.setTextViewText(R.id.wPlayedCount, String.valueOf(stats.completed));
+            views.setTextViewText(R.id.wStoppedCount, String.valueOf(stats.stopped));
             views.setTextViewText(R.id.wTotalTime, "Total Time: " + stats.totalTime + "h");
 
             // Клік

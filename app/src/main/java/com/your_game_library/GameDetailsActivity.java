@@ -52,7 +52,7 @@ public class GameDetailsActivity extends AppCompatActivity {
     private ChipGroup platformsChipGroup, languagesChipGroup, similarGamesChipGroup, collectionChipGroup;
     private ChipGroup genresChipGroup, tagsChipGroup;
     private ViewPager2 screenshotsViewPager;
-    private Button btnPlanned, btnPlaying, btnCompleted, btnOpenIgdb, btnOpenSteam;
+    private Button btnPlanned, btnPlaying, btnCompleted, btnStopped, btnOpenIgdb, btnOpenSteam;
 
     // Price UI
     private LinearLayout steamPriceContainer;
@@ -143,6 +143,7 @@ public class GameDetailsActivity extends AppCompatActivity {
         btnPlanned = findViewById(R.id.btnAddPlanned);
         btnPlaying = findViewById(R.id.btnAddPlaying);
         btnCompleted = findViewById(R.id.btnAddCompleted);
+        btnStopped = findViewById(R.id.btnAddStopped);
         btnOpenIgdb = findViewById(R.id.btnOpenIgdb);
         detailsAggregatedRating = findViewById(R.id.detailsAggregatedRating);
         detailsStoryline = findViewById(R.id.detailsStoryline);
@@ -169,6 +170,12 @@ public class GameDetailsActivity extends AppCompatActivity {
         btnPlanned.setOnClickListener(v -> showPlannedBottomSheet());
         btnPlaying.setOnClickListener(v -> showPlayingBottomSheet());
         btnCompleted.setOnClickListener(v -> showCompletedBottomSheet());
+        btnStopped.setOnClickListener(v -> StoppedSheet.show(this, null, (outcome, date, reason, hours) -> {
+            if (game == null) return;
+            game.markStopped(outcome, date, reason, hours);
+            saveGameToCategory(Game.CATEGORY_STOPPED, null, null, null, null, null,
+                    null, null, null, null, hours, null);
+        }, null));
 
         btnOpenIgdb.setOnClickListener(v -> {
             if (game != null) {
@@ -271,11 +278,7 @@ public class GameDetailsActivity extends AppCompatActivity {
     }
 
     private void fetchGameFromIgdb(String token) {
-        String fields = "fields name, summary, storyline, url, category, game_type, first_release_date, " +
-                "total_rating, aggregated_rating, cover.url, genres.name, themes.name, " +
-                "keywords.name, platforms.name, similar_games.name, similar_games.id, " +
-                "websites.url, websites.category, external_games.url, external_games.category, " +
-                "language_supports.language.name, screenshots.url, slug; ";
+        String fields = IgdbMapper.DETAIL_FIELDS;
 
         if (gameId != -1) {
             String query = fields + "where id = " + gameId + ";";
@@ -379,11 +382,8 @@ public class GameDetailsActivity extends AppCompatActivity {
                 if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
                     IgdbTimeToBeat ttb = response.body().get(0);
 
-                    String mainT = (ttb.hastily / 3600 > 0) ? (ttb.hastily / 3600) + "h" : "-";
-                    String extraT = (ttb.normally / 3600 > 0) ? (ttb.normally / 3600) + "h" : "-";
-                    String complT = (ttb.completely / 3600 > 0) ? (ttb.completely / 3600) + "h" : "-";
-
-                    String hltbResult = mainT + "|" + extraT + "|" + complT;
+                    String hltbResult = IgdbMapper.toHltb(ttb);
+                    String[] times = hltbResult.split("\\|");
                     if (game != null) game.setHltb(hltbResult);
 
                     runOnUiThread(() -> {
@@ -394,9 +394,9 @@ public class GameDetailsActivity extends AppCompatActivity {
 
                         if (container != null) {
                             container.setVisibility(View.VISIBLE);
-                            if (tvMain != null) tvMain.setText(mainT);
-                            if (tvExtras != null) tvExtras.setText(extraT);
-                            if (tvComplete != null) tvComplete.setText(complT);
+                            if (tvMain != null) tvMain.setText(times[0]);
+                            if (tvExtras != null) tvExtras.setText(times[1]);
+                            if (tvComplete != null) tvComplete.setText(times[2]);
                         }
                     });
                 }
@@ -410,135 +410,31 @@ public class GameDetailsActivity extends AppCompatActivity {
     }
 
     private void mapIgdbToGame(IgdbGame igdb, String token) {
-        final int safeCategoryId = (igdb.category != null) ? igdb.category : 0;
         Game existingGame = db.getGameByIdObject(igdb.id);
 
-        String gameTypeName = getCategoryName(igdb.category, igdb.name);
-
-        String currentCat = "";
-        String currentLocalPath = null;
-        if (existingGame != null) {
-            currentCat = existingGame.getCategory();
-            currentLocalPath = existingGame.getImagePath();
-        }
-
-        String finalDescription = igdb.summary;
-        String finalName = igdb.name;
-        String finalStoryline = (igdb.storyline != null ? igdb.storyline : "");
-        Float finalRating = (float) (igdb.total_rating / 10.0f);
+        game = IgdbMapper.toGame(igdb);
+        mainImageUrl = game.getImageUrl();
 
         if (existingGame != null) {
-            currentCat = existingGame.getCategory();
-            currentLocalPath = existingGame.getImagePath();
-
+            game.setCategory(existingGame.getCategory());
+            if (existingGame.getImagePath() != null) game.setImagePath(existingGame.getImagePath());
             if (existingGame.getDescription() != null && !existingGame.getDescription().isEmpty()) {
-                finalDescription = existingGame.getDescription();
+                game.setDescription(existingGame.getDescription());
             }
             if (existingGame.getName() != null && !existingGame.getName().isEmpty()) {
-                finalName = existingGame.getName();
+                game.setName(existingGame.getName());
             }
             if (existingGame.getStoryline() != null && !existingGame.getStoryline().isEmpty()) {
-                finalStoryline = existingGame.getStoryline();
+                game.setStoryline(existingGame.getStoryline());
             }
             if (existingGame.getRating() != null && existingGame.getRating() > 0) {
-                finalRating = existingGame.getRating();
+                game.setRating(existingGame.getRating());
             }
         }
-
-        List<String> genres = new ArrayList<>();
-        if (igdb.genres != null) for (IgdbGame.Genre g : igdb.genres) genres.add(g.name);
-
-        List<String> combinedTags = new ArrayList<>();
-        if (igdb.themes != null) for (IgdbGame.Theme t : igdb.themes) combinedTags.add(t.name);
-        if (igdb.keywords != null) for (IgdbGame.Keyword k : igdb.keywords) combinedTags.add(k.name);
-
-        List<String> screenshotUrls = new ArrayList<>();
-        if (igdb.screenshots != null) {
-            for (IgdbGame.Screenshot s : igdb.screenshots) screenshotUrls.add(getHighResUrl(s.url, "t_720p"));
-        }
-
-        List<String> platforms = new ArrayList<>();
-        if (igdb.platforms != null) for (IgdbGame.Platform p : igdb.platforms) platforms.add(p.name);
-
-        List<String> similarWithIds = new ArrayList<>();
-        if (igdb.similar_games != null) {
-            for (IgdbGame.SimilarGame sg : igdb.similar_games) similarWithIds.add(sg.name + "|" + sg.id);
-        }
-
-        List<String> languages = new ArrayList<>();
-        if (igdb.language_supports != null) {
-            for (IgdbGame.LanguageSupport ls : igdb.language_supports) {
-                if (ls.language != null && !languages.contains(ls.language.name)) languages.add(ls.language.name);
-            }
-        }
-
-        String steamLink = "";
-        String psLink = "";
-        String xboxLink = "";
-        String nintendoLink = "";
-
-        if (igdb.websites != null) {
-            for (IgdbGame.Website w : igdb.websites) {
-                String url = (w.url != null) ? w.url.toLowerCase() : "";
-                if (w.category == 13 || url.contains("steampowered.com") || url.contains("steamcommunity.com")) {
-                    if (steamLink.isEmpty()) steamLink = w.url;
-                } else if (url.contains("playstation.com")) {
-                    if (psLink.isEmpty()) psLink = w.url;
-                } else if (url.contains("xbox.com") || url.contains("microsoft.com")) {
-                    if (url.contains("/p/") || url.contains("/games/") || url.contains("store")) {
-                        if (xboxLink.isEmpty()) xboxLink = w.url;
-                    }
-                } else if (url.contains("nintendo.com") || url.contains("nintendo.co")) {
-                    if (nintendoLink.isEmpty()) nintendoLink = w.url;
-                }
-            }
-        }
-
-        if (igdb.cover != null) {
-            mainImageUrl = getHighResUrl(igdb.cover.url, "t_1080p");
-        }
-
-        long safeReleaseDate = igdb.first_release_date;
-
-        game = new Game(
-                igdb.id,
-                finalName,
-                currentCat,
-                finalDescription,
-                finalRating,
-                (currentLocalPath != null) ? currentLocalPath : mainImageUrl,
-                combinedTags,
-                genres,
-                screenshotUrls,
-                formatReleaseDate(safeReleaseDate),
-                "",
-                steamLink,
-                languages,
-                similarWithIds,
-                "",
-                platforms,
-                finalRating = (float) (igdb.total_rating / 10.0f),
-                finalStoryline,
-                igdb.url,
-                gameTypeName,
-                xboxLink,
-                psLink,
-                nintendoLink,
-                new ArrayList<>(),
-                mainImageUrl,
-                null, null, null, null, null, null, null, null, null, null, null
-        );
-
-        game.setRawgSlug(igdb.slug);
-
-        final String finalSteam = steamLink;
-        final String finalPs = psLink;
-        final String finalXbox = xboxLink;
-        final String finalNintendo = nintendoLink;
 
         runOnUiThread(() -> {
             displayGame(game);
-            setupStoreButtons(finalSteam, finalPs, finalXbox, finalNintendo);
+            setupStoreButtons(game.getSteamUrl(), game.getPsUrl(), game.getXboxUrl(), game.getNintendoUrl());
             updateCategoryBadge(igdb.category, igdb.name);
         });
 
@@ -577,7 +473,7 @@ public class GameDetailsActivity extends AppCompatActivity {
     private void updateCategoryBadge(Integer categoryId, String gameName) {
         if (detailsGameCategory == null) return;
 
-        String name = getCategoryName(categoryId, gameName);
+        String name = IgdbMapper.getCategoryName(categoryId, gameName);
 
         if (name == null || name.isEmpty()) {
             detailsGameCategory.setVisibility(View.GONE);
@@ -590,46 +486,6 @@ public class GameDetailsActivity extends AppCompatActivity {
             } else {
                 detailsGameCategory.setTextColor(Color.parseColor("#FFD700"));
             }
-        }
-    }
-
-    private String formatReleaseDate(long seconds) {
-        if (seconds <= 0) return "TBA";
-
-        try {
-            Date date = new Date(seconds * 1000L);
-            SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault());
-            return sdf.format(date);
-        } catch (Exception e) {
-            return "Unknown";
-        }
-    }
-
-    private String getCategoryName(Integer catId, String gameName) {
-        if (catId == null) return "";
-
-        if (catId == 0 && gameName != null) {
-            String name = gameName.toLowerCase();
-            if (name.contains("bundle") || name.contains("collection")) return "Bundle";
-            if (name.contains("edition") || name.contains("version")) return "Special Edition";
-            if (name.contains("expansion") || name.contains("dlc")) return "Expansion";
-            return "";
-        }
-
-        switch (catId) {
-            case 1: return "DLC / Addon";
-            case 2: return "Expansion";
-            case 3: return "Bundle";
-            case 4: return "Standalone Expansion";
-            case 5: return "Mod";
-            case 6: return "Episode";
-            case 7: return "Season Pass";
-            case 8: return "Remake";
-            case 9: return "Remaster";
-            case 10: return "Expanded Game";
-            case 11: return "Port";
-            case 13: return "Pack";
-            default: return "";
         }
     }
 
@@ -1311,6 +1167,7 @@ public class GameDetailsActivity extends AppCompatActivity {
         btnPlanned.setEnabled(false);
         btnPlaying.setEnabled(false);
         btnCompleted.setEnabled(false);
+        btnStopped.setEnabled(false);
 
         String finalDesc = game.getDescription() != null ? game.getDescription() : "";
         final float finalRating = (userRating != null && userRating > 0) ? (float) userRating : game.getRating();
@@ -1361,6 +1218,9 @@ public class GameDetailsActivity extends AppCompatActivity {
             );
 
             finalGame.setRawgSlug(game.getRawgSlug());
+            finalGame.setStopOutcome(game.getStopOutcome());
+            finalGame.setDateStopped(game.getDateStopped());
+            finalGame.setStopReason(game.getStopReason());
 
             long newDbId = db.addGame(finalGame);
             boolean success = newDbId != -1;
@@ -1377,6 +1237,7 @@ public class GameDetailsActivity extends AppCompatActivity {
                     btnPlanned.setEnabled(true);
                     btnPlaying.setEnabled(true);
                     btnCompleted.setEnabled(true);
+                    btnStopped.setEnabled(true);
                 }
             });
         }).start();
@@ -1402,12 +1263,6 @@ public class GameDetailsActivity extends AppCompatActivity {
             }
         }
         return null;
-    }
-
-    private String getHighResUrl(String url, String sizeTag) {
-        if (url == null || url.isEmpty()) return null;
-        if (url.startsWith("//")) url = "https:" + url;
-        return url.replaceAll("t_\\w+", sizeTag);
     }
 
     private void showToast(String message) {

@@ -1,4 +1,6 @@
-# 🎮 Your Game Library
+# 🎮 MyGameLibrary
+
+> Fork of [Your Game Library](https://github.com/Vagabond1314/Your-Game-Library) by Vagabond1314, distributed under GPL-3.0.
 
 A clean, modern, and open-source Android application to track your video game collection, manage your backlog, log playtime, and analyze your gaming statistics.
 

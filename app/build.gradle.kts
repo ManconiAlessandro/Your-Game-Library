@@ -22,11 +22,11 @@ android {
         }
 }
     defaultConfig {
-        applicationId = "com.your_game_library"
+        applicationId = "com.mygamelibrary"
         minSdk = 24
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.1.3"
+        versionCode = 6
+        versionName = "1.2.0"
 
         // 2. Виправлено синтаксис buildConfigField
         buildConfigField("String", "IGDB_ID", "\"${localProperties.getProperty("IGDB_CLIENT_ID")}\"")
@@ -64,6 +64,12 @@ android {
         }
     }
 
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        // The screens load large placeholder images.
+        unitTests.all { it.maxHeapSize = "2g" }
+    }
+
     buildFeatures {
         viewBinding = true
         buildConfig = true
@@ -78,6 +84,7 @@ dependencies {
     implementation(libs.navigation.fragment)
     implementation(libs.navigation.ui)
     testImplementation(libs.junit)
+    testImplementation("org.robolectric:robolectric:4.16")
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation(libs.espresso.core)
 

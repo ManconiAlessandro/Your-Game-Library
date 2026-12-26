@@ -14,5 +14,8 @@
         <color name="status_playing">#58A870</color>
         <color name="status_planned">#2D5E85</color>
         <color name="status_completed">#fc6f03</color>
+        <color name="status_stopped">#A8475A</color>
+        <color name="status_paused">#A67C1A</color>
+        <color name="status_dropped">#A8475A</color>
         <color name="icon_tint">#888888</color>
 </resources>

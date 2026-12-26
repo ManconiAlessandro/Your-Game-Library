@@ -45,6 +45,8 @@ public class AddGameActivity extends AppCompatActivity {
     private String extractedPlayingStats = "";
     private String extractedCompletedStats = "";
     private int previousSelectedPosition = 0;
+    /** Holds the values of the Stopped sheet until the game is saved. */
+    private Game stopDraft;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -92,7 +94,7 @@ public class AddGameActivity extends AppCompatActivity {
         });
 
         ArrayAdapter<String> adapter = new ArrayAdapter<>(this,
-                android.R.layout.simple_spinner_item, new String[]{"planned", "playing", "completed"});
+                android.R.layout.simple_spinner_item, new String[]{"planned", "playing", "completed", Game.CATEGORY_STOPPED});
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spCategory.setAdapter(adapter);
 
@@ -108,6 +110,8 @@ public class AddGameActivity extends AppCompatActivity {
                         showPlayingBottomSheet(previousSelectedPosition);
                     } else if (selectedCat.equals("planned")) {
                         showPlannedBottomSheet(previousSelectedPosition);
+                    } else {
+                        showStoppedBottomSheet(previousSelectedPosition);
                     }
                 }
             }
@@ -207,7 +211,7 @@ public class AddGameActivity extends AppCompatActivity {
         etTags.setText(TextUtils.join(", ", originalGame.getTags()));
         etLangs.setText(TextUtils.join(", ", originalGame.getLanguages()));
 
-        List<String> cats = Arrays.asList("planned", "playing", "completed");
+        List<String> cats = Arrays.asList("planned", "playing", "completed", Game.CATEGORY_STOPPED);
         previousSelectedPosition = cats.indexOf(originalGame.getCategory());
         spCategory.setSelection(previousSelectedPosition);
 
@@ -323,6 +327,17 @@ public class AddGameActivity extends AppCompatActivity {
 
         sheet.setContentView(view);
         sheet.show();
+    }
+
+    private void showStoppedBottomSheet(int fallbackPosition) {
+        StoppedSheet.show(this, stopDraft != null ? stopDraft : originalGame, (outcome, date, reason, hours) -> {
+            stopDraft = buildGame();
+            stopDraft.markStopped(outcome, date, reason, hours);
+            previousSelectedPosition = spCategory.getSelectedItemPosition();
+        }, () -> {
+            spCategory.setSelection(fallbackPosition);
+            previousSelectedPosition = fallbackPosition;
+        });
     }
 
     private void showPlayingBottomSheet(int fallbackPosition) {
@@ -516,6 +531,20 @@ public class AddGameActivity extends AppCompatActivity {
             return;
         }
 
+        Game gameToSave = buildGame();
+        if (editingGameId == -1) {
+            dbHelper.addGame(gameToSave);
+        } else {
+            dbHelper.updateGame(gameToSave);
+        }
+
+        Toast.makeText(this, "Saved successfully!", Toast.LENGTH_SHORT).show();
+        finish();
+    }
+
+    /** Builds the game from the form; the data the form does not show comes from the original game, if any. */
+    private Game buildGame() {
+        String name = etName.getText().toString().trim();
         String hltb = formatHltbValue(etHltbMain.getText().toString().trim()) + " | " +
                 formatHltbValue(etHltbExtra.getText().toString().trim()) + " | " +
                 formatHltbValue(etHltb100.getText().toString().trim());
@@ -556,27 +585,27 @@ public class AddGameActivity extends AppCompatActivity {
                 stringToList(etLangs.getText().toString()), similars, coll,
                 stringToList(etPlatforms.getText().toString()), aggRating,
                 etStoryline.getText().toString(), igdb, gameCat, xbox, ps, nintendo,
-                seriesGames, imageUrl, originalGame.getUserRating(),
-                originalGame.getDateStartCompleted(),
-                originalGame.getDateEndCompleted(),
-                originalGame.getDateAddedPlanned(),
-                originalGame.getDateStartPlaying(),
-                originalGame.getReview(),
-                originalGame.getPriority(),
-                originalGame.getType(),
-                originalGame.getPlays(),
-                originalGame.getTime(),
-                originalGame.getPlaytimeLogs()
+                seriesGames, imageUrl, originalGame != null ? originalGame.getUserRating() : null,
+                originalGame != null ? originalGame.getDateStartCompleted() : null,
+                originalGame != null ? originalGame.getDateEndCompleted() : null,
+                originalGame != null ? originalGame.getDateAddedPlanned() : null,
+                originalGame != null ? originalGame.getDateStartPlaying() : null,
+                originalGame != null ? originalGame.getReview() : null,
+                originalGame != null ? originalGame.getPriority() : null,
+                originalGame != null ? originalGame.getType() : null,
+                originalGame != null ? originalGame.getPlays() : null,
+                originalGame != null ? originalGame.getTime() : null,
+                originalGame != null ? originalGame.getPlaytimeLogs() : null
         );
 
-        if (editingGameId == -1) {
-            dbHelper.addGame(gameToSave);
-        } else {
-            dbHelper.updateGame(gameToSave);
+        Game stop = stopDraft != null ? stopDraft : originalGame;
+        if (stop != null) {
+            gameToSave.setStopOutcome(stop.getStopOutcome());
+            gameToSave.setDateStopped(stop.getDateStopped());
+            gameToSave.setStopReason(stop.getStopReason());
         }
-
-        Toast.makeText(this, "Saved successfully!", Toast.LENGTH_SHORT).show();
-        finish();
+        if (stopDraft != null && gameToSave.isStopped()) gameToSave.setTime(stopDraft.getTime());
+        return gameToSave;
     }
 
     private float parseSafe(String val) {

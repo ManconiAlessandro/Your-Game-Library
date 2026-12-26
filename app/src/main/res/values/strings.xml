@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Your Game Library</string>
+    <string name="app_name">MyGameLibrary</string>
     <!-- Strings used for fragments for navigation -->
     <string name="first_fragment_label">First Fragment</string>
     <string name="second_fragment_label">Second Fragment</string>
@@ -8,6 +8,37 @@
         <string name="nav_playing">Playing</string>
         <string name="nav_planned">Planned</string>
         <string name="nav_completed">Beaten</string>
+        <string name="nav_stopped">Stopped</string>
+        <string name="stopped_paused">Paused</string>
+        <string name="stopped_dropped">Dropped</string>
+        <string name="stopped_sheet_title">Not finished</string>
+        <string name="stopped_paused_choice">Paused: I may go back to it</string>
+        <string name="stopped_dropped_choice">Dropped: I am done with it</string>
+        <string name="stopped_date">Stopped on</string>
+        <string name="stopped_hours">Hours played</string>
+        <string name="stopped_hours_invalid">Enter a number, for example 12.5</string>
+        <string name="stopped_reason">Why? (optional)</string>
+        <string name="stop_reason_bored">Bored</string>
+        <string name="stop_reason_hard">Too hard</string>
+        <string name="stop_reason_time">No time</string>
+        <string name="stop_reason_technical">Technical issues</string>
+        <string name="stopped_save">SAVE TO STOPPED</string>
+        <string name="stopped_stats">STOPPED STATS</string>
+        <string name="stats_dropped_genres">GENRES YOU DROP MOST</string>
+        <string name="wheel_paused_games">Paused Games</string>
+        <string name="selection_select">Select games</string>
+        <string name="selection_hint">Tap the games to select</string>
+        <string name="selection_count">Selected: %d</string>
+        <string name="selection_saving">Adding…</string>
+        <string name="selection_cancel">Cancel</string>
+        <string name="selection_add">Add to…</string>
+        <string name="selection_choose_list">Add selected games (%d) to</string>
+        <string name="selection_collection">Collection: %s</string>
+        <string name="selection_added">Games added: %d</string>
+        <string name="selection_in_library">Already in your library, not changed: %d</string>
+        <string name="selection_in_collection">Already in the collection: %d</string>
+        <string name="selection_failed">Not added, still selected: %d</string>
+        <string name="selection_error">Could not reach IGDB. Nothing was added: try again.</string>
         <string name="default_count">0</string>
     <string name="appwidget_text">EXAMPLE</string>
     <string name="add_widget">Add widget</string>

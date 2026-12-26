@@ -95,6 +95,8 @@ public class RandomPickerActivity extends AppCompatActivity {
         sourceNames.add("Planned Games");      // Індекс 2
         sourceNames.add("Playing Currently");  // Індекс 3
 
+        sourceNames.add(getString(R.string.wheel_paused_games)); // 4
+
         allCollections = dbHelper.getAllCollections();
         for (GameCollection col : allCollections) {
             sourceNames.add("Collection: " + col.getName());
@@ -158,13 +160,17 @@ public class RandomPickerActivity extends AppCompatActivity {
             List<Game> rawGames;
             if (position == 1) { // 1 - це тепер Planned
                 rawGames = dbHelper.getAllGames();
+                rawGames.removeIf(Game::isDropped);
             }
             else if (position == 2) { // 2 - це Playing
                 rawGames = dbHelper.getGamesByCategoryObject("planned");
             } else if (position == 3) { // 2 - це Playing
                 rawGames = dbHelper.getGamesByCategoryObject("playing");
+            } else if (position == 4) {
+                rawGames = dbHelper.getGamesByCategoryObject(Game.CATEGORY_STOPPED);
+                rawGames.removeIf(Game::isDropped);
             } else {
-                GameCollection selectedCol = allCollections.get(position - 4);
+                GameCollection selectedCol = allCollections.get(position - 5);
                 rawGames = dbHelper.getGamesInCollection(selectedCol.getId());
             }
 

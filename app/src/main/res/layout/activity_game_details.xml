@@ -226,7 +226,7 @@
                 android:layout_marginTop="24dp"
                 android:paddingHorizontal="16dp"
                 android:orientation="horizontal"
-                android:weightSum="3"
+                android:weightSum="4"
                 android:baselineAligned="false">
 
                 <com.google.android.material.button.MaterialButton
@@ -236,6 +236,7 @@
                     android:layout_height="56dp"
                     android:layout_weight="1"
                     android:layout_marginEnd="8dp"
+                    android:paddingHorizontal="2dp"
                     android:text="Playing"
                     android:textColor="#58A870"
                     android:textSize="12sp"
@@ -251,6 +252,7 @@
                     android:layout_height="56dp"
                     android:layout_weight="1"
                     android:layout_marginEnd="8dp"
+                    android:paddingHorizontal="2dp"
                     android:text="PLANNED"
                     android:textColor="#2D5E85"
                     android:textSize="12sp"
@@ -265,6 +267,8 @@
                     android:layout_width="0dp"
                     android:layout_height="56dp"
                     android:layout_weight="1"
+                    android:layout_marginEnd="8dp"
+                    android:paddingHorizontal="2dp"
                     android:text="Beaten"
                     android:textColor="#fc6f03"
                     android:textSize="12sp"
@@ -272,6 +276,19 @@
                     app:cornerRadius="12dp"
                     app:iconGravity="textTop"
                     app:iconTint="#fc6f03" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAddStopped"
+                    style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="56dp"
+                    android:layout_weight="1"
+                    android:paddingHorizontal="2dp"
+                    android:text="@string/nav_stopped"
+                    android:textColor="@color/status_stopped"
+                    android:textSize="12sp"
+                    app:backgroundTint="#1AA8475A"
+                    app:cornerRadius="12dp" />
             </LinearLayout>
 
             <!-- 2.1 МАГАЗИНИ -->

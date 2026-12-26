@@ -7,6 +7,8 @@ import android.transition.Fade;
 import android.transition.TransitionManager;
 import android.transition.TransitionSet;
 import android.util.Log;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
@@ -15,6 +17,7 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.SearchView;
@@ -27,9 +30,16 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 import org.jspecify.annotations.NonNull;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Calendar;
+import java.util.Date;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.function.Consumer;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -72,6 +82,22 @@ public class ExploreActivity extends AppCompatActivity {
 
     private static final String PREF_NAME = "explore_prefs";
     private static final String KEY_IS_GRID = "is_grid_view";
+    private static final String STATE_SELECTED = "selected_ids";
+
+    /** IGDB ids of the selected games: they stay selected while the user searches or filters. */
+    private final Set<Integer> selectedIds = new LinkedHashSet<>();
+    private boolean selecting = false;
+    private boolean saving = false;
+    private View selectionBar;
+    private TextView tvSelectionCount;
+    private View btnAddSelected;
+    private View btnCancelSelection;
+    private final OnBackPressedCallback closeSelection = new OnBackPressedCallback(false) {
+        @Override
+        public void handleOnBackPressed() {
+            if (!saving) stopSelecting();
+        }
+    };
 
     private List<String> selectedGenreNames = new ArrayList<>();
     private List<String> selectedThemeNames = new ArrayList<>();
@@ -89,7 +115,181 @@ public class ExploreActivity extends AppCompatActivity {
         setupScrollListener();
         fetchTokenAndLoadInitialGames();
         setupSearchLogic();
+        setupSelection(savedInstanceState);
+    }
 
+    private void setupSelection(Bundle savedInstanceState) {
+        selectionBar = findViewById(R.id.selectionBar);
+        tvSelectionCount = findViewById(R.id.tvSelectionCount);
+        btnAddSelected = findViewById(R.id.btnAddSelected);
+        btnCancelSelection = findViewById(R.id.btnCancelSelection);
+        btnAddSelected.setOnClickListener(v -> showListChooser());
+        btnCancelSelection.setOnClickListener(v -> stopSelecting());
+        getOnBackPressedDispatcher().addCallback(this, closeSelection);
+
+        ArrayList<Integer> saved = savedInstanceState == null ? null
+                : savedInstanceState.getIntegerArrayList(STATE_SELECTED);
+        if (saved != null) {
+            selectedIds.addAll(saved);
+            selecting = true;
+        }
+        updateSelectionBar();
+    }
+
+    @Override
+    protected void onSaveInstanceState(@androidx.annotation.NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (selecting) outState.putIntegerArrayList(STATE_SELECTED, new ArrayList<>(selectedIds));
+    }
+
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.menu_explore, menu);
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(@androidx.annotation.NonNull MenuItem item) {
+        if (item.getItemId() != R.id.action_select) return super.onOptionsItemSelected(item);
+        if (!selecting) {
+            selecting = true;
+            updateSelectionBar();
+        } else if (!saving) {
+            stopSelecting();
+        }
+        return true;
+    }
+
+    private void stopSelecting() {
+        selecting = false;
+        selectedIds.clear();
+        updateSelectionBar();
+        adapter.notifyDataSetChanged();
+    }
+
+    private void updateSelectionBar() {
+        selectionBar.setVisibility(selecting ? View.VISIBLE : View.GONE);
+        closeSelection.setEnabled(selecting);
+        int count = selectedIds.size();
+        tvSelectionCount.setText(saving ? getString(R.string.selection_saving)
+                : count == 0 ? getString(R.string.selection_hint) : getString(R.string.selection_count, count));
+        btnAddSelected.setEnabled(count > 0 && !saving);
+        btnCancelSelection.setEnabled(!saving);
+    }
+
+    private IgdbAdapter newAdapter(int layoutType) {
+        IgdbAdapter newAdapter = new IgdbAdapter(this, games, layoutType);
+        newAdapter.setSelection(new IgdbAdapter.Selection() {
+            @Override
+            public boolean isActive() {
+                return selecting;
+            }
+
+            @Override
+            public boolean contains(int gameId) {
+                return selectedIds.contains(gameId);
+            }
+
+            @Override
+            public void toggle(int gameId) {
+                if (saving) return;
+                selecting = true;
+                if (!selectedIds.remove(gameId)) selectedIds.add(gameId);
+                updateSelectionBar();
+            }
+        });
+        return newAdapter;
+    }
+
+    private void showListChooser() {
+        List<GameCollection> collections = GameDatabaseHelper.getInstance(this).getAllCollections();
+        List<String> names = new ArrayList<>(Arrays.asList(getString(R.string.nav_playing),
+                getString(R.string.nav_planned), getString(R.string.nav_completed), getString(R.string.nav_stopped)));
+        for (GameCollection collection : collections) {
+            names.add(getString(R.string.selection_collection, collection.getName()));
+        }
+
+        String today = new SimpleDateFormat("dd.MM.yyyy", Locale.getDefault()).format(new Date());
+        Consumer<Game> planned = game -> {
+            game.setCategory("planned");
+            game.setDateAddedPlanned(today);
+        };
+        new AlertDialog.Builder(this, R.style.MyDialogTheme)
+                .setTitle(getString(R.string.selection_choose_list, selectedIds.size()))
+                .setItems(names.toArray(new String[0]), (dialog, which) -> {
+                    switch (which) {
+                        case 0:
+                            addSelected(game -> {
+                                game.setCategory("playing");
+                                game.setDateStartPlaying(today);
+                            }, null);
+                            break;
+                        case 1:
+                            addSelected(planned, null);
+                            break;
+                        case 2:
+                            // No finish date: one date for many games would be made up.
+                            addSelected(game -> game.setCategory("completed"), null);
+                            break;
+                        case 3:
+                            // Hours differ from game to game, so they are not asked here.
+                            StoppedSheet.show(this, null, (outcome, date, reason, hours) ->
+                                    addSelected(game -> game.markStopped(outcome, date, reason, null), null), null)
+                                    .findViewById(R.id.tilStopHours).setVisibility(View.GONE);
+                            break;
+                        default:
+                            // A collection only holds library games: the new ones start as Planned.
+                            addSelected(planned, collections.get(which - 4).getId());
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void addSelected(Consumer<Game> setStatus, Integer collectionId) {
+        saving = true;
+        updateSelectionBar();
+        BulkAdder adder = new BulkAdder(GameDatabaseHelper.getInstance(this), igdbApi, getClientId(), accessToken);
+        List<Integer> ids = new ArrayList<>(selectedIds);
+        new Thread(() -> {
+            BulkAdder.Result result = null;
+            try {
+                result = adder.add(ids, setStatus, collectionId);
+            } catch (Exception e) {
+                Log.e(TAG, "Selected games not added", e);
+            }
+            BulkAdder.Result finalResult = result;
+            runOnUiThread(() -> onSelectedAdded(finalResult, collectionId != null));
+        }).start();
+    }
+
+    /** @param result null when IGDB could not be reached */
+    private void onSelectedAdded(BulkAdder.Result result, boolean toCollection) {
+        String message;
+        if (result == null) {
+            message = getString(R.string.selection_error);
+        } else {
+            message = getString(R.string.selection_added, result.added);
+            if (result.alreadyThere > 0) {
+                message += "\n" + getString(toCollection ? R.string.selection_in_collection
+                        : R.string.selection_in_library, result.alreadyThere);
+            }
+            if (!result.failedIds.isEmpty()) {
+                message += "\n" + getString(R.string.selection_failed, result.failedIds.size());
+            }
+        }
+        Toast.makeText(getApplicationContext(), message, Toast.LENGTH_LONG).show();
+        if (isFinishing() || isDestroyed()) return;
+
+        saving = false;
+        if (result != null && result.failedIds.isEmpty()) {
+            stopSelecting();
+        } else {
+            // What was not added stays selected, ready for another try.
+            if (result != null) selectedIds.retainAll(result.failedIds);
+            updateSelectionBar();
+            adapter.notifyDataSetChanged();
+        }
     }
 
     private void initViews() {
@@ -110,7 +310,7 @@ public class ExploreActivity extends AppCompatActivity {
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
             getSupportActionBar().setTitle("Explore Games");
         }
-        toolbar.setNavigationOnClickListener(v -> finish());
+        toolbar.setNavigationOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
 
         // 3. Стилізація фільтра
         tvFilter.setTextSize(18);
@@ -123,7 +323,7 @@ public class ExploreActivity extends AppCompatActivity {
 
         // ВАЖЛИВО: Адаптер створюємо один раз, а в методі update зміним менеджер
         games = new ArrayList<>();
-        adapter = new IgdbAdapter(this, games, isGridView ? IgdbAdapter.TYPE_GRID : IgdbAdapter.TYPE_LIST);
+        adapter = newAdapter(isGridView ? IgdbAdapter.TYPE_GRID : IgdbAdapter.TYPE_LIST);
         recyclerView.setAdapter(adapter);
 
         updateRecyclerViewLayout(); // Тут налаштується правильний LayoutManager
@@ -259,14 +459,14 @@ public class ExploreActivity extends AppCompatActivity {
         if (isGridView) {
             // Встановлюємо сітку
             recyclerView.setLayoutManager(new androidx.recyclerview.widget.GridLayoutManager(this, 2));
-            adapter = new IgdbAdapter(this, games, IgdbAdapter.TYPE_GRID);
+            adapter = newAdapter(IgdbAdapter.TYPE_GRID);
 
             // Якщо зараз СІТКА, то кнопка має показувати іконку СПИСКУ (як натяк на дію)
             btnToggleLayout.setIconResource(R.drawable.explore_list);
         } else {
             // Встановлюємо список
             recyclerView.setLayoutManager(new LinearLayoutManager(this));
-            adapter = new IgdbAdapter(this, games, IgdbAdapter.TYPE_LIST);
+            adapter = newAdapter(IgdbAdapter.TYPE_LIST);
 
             // Якщо зараз СПИСОК, то кнопка має показувати іконку СІТКИ
             btnToggleLayout.setIconResource(R.drawable.explore_grid);

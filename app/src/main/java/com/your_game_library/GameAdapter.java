@@ -152,10 +152,26 @@ public class GameAdapter extends RecyclerView.Adapter<GameAdapter.GameViewHolder
             }
             if (game.getTime() != null && game.getTime() > 0) {
                 if (llTimeSpent != null) {
+                    ((androidx.cardview.widget.CardView) llTimeSpent).setCardBackgroundColor(context.getColor(R.color.status_completed));
                     llTimeSpent.setVisibility(View.VISIBLE);
                     float time = (float) Math.round(game.getTime() * 10) / 10;
                     if (tvGameTimeSpent != null) tvGameTimeSpent.setText(time + "h");
                 }
+            }
+        } else if (game.isStopped()) {
+            if (game.getRating() > 0 && holder.gameRating != null) {
+                holder.gameRating.setText("★ " + String.format(java.util.Locale.ROOT, "%.1f", game.getRating()));
+                holder.gameRating.setVisibility(View.VISIBLE);
+            }
+            if (llTimeSpent != null && tvGameTimeSpent != null) {
+                String badge = context.getString(game.isDropped() ? R.string.stopped_dropped : R.string.stopped_paused);
+                if (game.getHoursPlayed() > 0) {
+                    badge += " · " + String.format(java.util.Locale.ROOT, "%.1f", game.getHoursPlayed()) + "h";
+                }
+                tvGameTimeSpent.setText(badge);
+                ((androidx.cardview.widget.CardView) llTimeSpent).setCardBackgroundColor(
+                        context.getColor(game.isDropped() ? R.color.status_dropped : R.color.status_paused));
+                llTimeSpent.setVisibility(View.VISIBLE);
             }
         } else if ("playing".equalsIgnoreCase(game.getCategory())) {
             if (game.getRating() != null && game.getRating() > 0) {

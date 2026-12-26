@@ -26,6 +26,19 @@ public class IgdbAdapter extends RecyclerView.Adapter<IgdbAdapter.VH> {
     private List<IgdbGame> list;
     private static int layoutType; // Змінна, яка зберігає поточний тип
 
+    /** Multiple selection; screens that do not set it only open the games. */
+    interface Selection {
+        boolean isActive();
+        boolean contains(int gameId);
+        void toggle(int gameId);
+    }
+
+    private Selection selection;
+
+    void setSelection(Selection selection) {
+        this.selection = selection;
+    }
+
     // Оновлений конструктор
     public IgdbAdapter(Context ctx, List<IgdbGame> list, int layoutType) {
         this.ctx = ctx;
@@ -91,13 +104,32 @@ public class IgdbAdapter extends RecyclerView.Adapter<IgdbAdapter.VH> {
                 .into(holder.cover);
 
         // Решта логіки (кліки, анімації) залишається такою ж
+        showSelected(holder, g);
+        if (selection != null) {
+            holder.itemView.setOnLongClickListener(v -> {
+                selection.toggle(g.id);
+                showSelected(holder, g);
+                return true;
+            });
+        }
         holder.itemView.setOnClickListener(v -> {
+            if (selection != null && selection.isActive()) {
+                selection.toggle(g.id);
+                showSelected(holder, g);
+                return;
+            }
             Intent intent = new Intent(ctx, GameDetailsActivity.class);
             intent.putExtra("game_id", g.id);
             intent.putExtra("game_name", g.name);
             ctx.startActivity(intent);
         });
 }
+
+    private void showSelected(VH holder, IgdbGame game) {
+        boolean selected = selection != null && selection.contains(game.id);
+        holder.itemView.setSelected(selected);
+        holder.itemView.setForeground(selected ? ctx.getDrawable(R.drawable.selected_game) : holder.foreground);
+    }
 
     // Додайте цей метод у клас IgdbAdapter
     private String getHighResUrl(String url, String sizeTag) {
@@ -126,9 +158,11 @@ public class IgdbAdapter extends RecyclerView.Adapter<IgdbAdapter.VH> {
     static class VH extends RecyclerView.ViewHolder {
         ImageView cover;
         TextView title, sub;
+        final android.graphics.drawable.Drawable foreground;
 
         VH(@NonNull View itemView) {
             super(itemView);
+            foreground = itemView.getForeground();
             // Використовуємо ваші існуючі ID з layout
             cover = itemView.findViewById(R.id.gameImage);
             title = itemView.findViewById(R.id.gameName);

@@ -130,20 +130,23 @@ public class StatisticsActivity extends AppCompatActivity {
         List<Game> allGames = dbHelper.getAllGames();
         if (allGames.isEmpty()) return;
 
-        int countCompleted = 0, countPlaying = 0, countPlanned = 0;
+        int countCompleted = 0, countPlaying = 0, countPlanned = 0, countPaused = 0, countDropped = 0;
         int totalTimeHours = 0;
         int backlogTimeHours = 0;
         float totalRatingSum = 0;
         int ratedGamesCount = 0;
 
         Map<String, Integer> genreCounts = new HashMap<>();
+        Map<String, Integer> droppedGenreCounts = new HashMap<>();
         List<Game> topTimeGames = new ArrayList<>();
 
         for (Game game : allGames) {
             String cat = game.getCategory() != null ? game.getCategory().toLowerCase() : "";
 
-            if (cat.equals("completed")) {
-                countCompleted++;
+            if (cat.equals("completed") || game.isStopped()) {
+                if (game.isDropped()) countDropped++;
+                else if (game.isPaused()) countPaused++;
+                else countCompleted++;
                 if (game.getTime() != null && game.getTime() > 0) {
                     totalTimeHours += game.getTime();
                     topTimeGames.add(game);
@@ -169,6 +172,7 @@ public class StatisticsActivity extends AppCompatActivity {
             if (game.getGenres() != null) {
                 for (String genre : game.getGenres()) {
                     genreCounts.put(genre, genreCounts.getOrDefault(genre, 0) + 1);
+                    if (game.isDropped()) droppedGenreCounts.merge(genre, 1, Integer::sum);
                 }
             }
         }
@@ -183,10 +187,12 @@ public class StatisticsActivity extends AppCompatActivity {
         renderMostPlayed(topTimeGames);
 
         // 3. Рендеринг Жанрів
-        renderGenres(genreCounts);
+        renderGenres(llTopGenresContainer, genreCounts);
+        findViewById(R.id.cardDroppedGenres).setVisibility(droppedGenreCounts.isEmpty() ? View.GONE : View.VISIBLE);
+        renderGenres(findViewById(R.id.llDroppedGenresContainer), droppedGenreCounts);
 
         // 4. Бублик Статусів
-        setupPieChart(countCompleted, countPlaying, countPlanned);
+        setupPieChart(countCompleted, countPlaying, countPlanned, countPaused, countDropped);
         checkForNewUnlocks(AchievementManager.calculateAchievements(allGames));
     }
     // Перевіряє всі ачівки і додає нові в чергу
@@ -303,8 +309,8 @@ public class StatisticsActivity extends AppCompatActivity {
         }
     }
 
-    private void renderGenres(Map<String, Integer> genreCounts) {
-        llTopGenresContainer.removeAllViews();
+    private void renderGenres(LinearLayout container, Map<String, Integer> genreCounts) {
+        container.removeAllViews();
         if (genreCounts.isEmpty()) return;
 
         List<Map.Entry<String, Integer>> list = new ArrayList<>(genreCounts.entrySet());
@@ -315,7 +321,7 @@ public class StatisticsActivity extends AppCompatActivity {
 
         for (int i = 0; i < limit; i++) {
             Map.Entry<String, Integer> entry = list.get(i);
-            View item = getLayoutInflater().inflate(R.layout.item_stat_progress, llTopGenresContainer, false);
+            View item = getLayoutInflater().inflate(R.layout.item_stat_progress, container, false);
 
             TextView tvName = item.findViewById(R.id.tvStatName);
             ProgressBar pbProgress = item.findViewById(R.id.pbStatProgress);
@@ -327,12 +333,12 @@ public class StatisticsActivity extends AppCompatActivity {
             pbProgress.setMax(maxCount);
             pbProgress.setProgress(entry.getValue());
 
-            llTopGenresContainer.addView(item);
+            container.addView(item);
         }
     }
 
-    private void setupPieChart(int completed, int playing, int planned) {
-        int total = completed + playing + planned;
+    private void setupPieChart(int completed, int playing, int planned, int paused, int dropped) {
+        int total = completed + playing + planned + paused + dropped;
         if (total == 0) return; // Захист від ділення на нуль
 
         ArrayList<PieEntry> entries = new ArrayList<>();
@@ -353,6 +359,17 @@ public class StatisticsActivity extends AppCompatActivity {
             String label = String.format(java.util.Locale.getDefault(), "Planned   %d  •  %d%%", planned, (planned * 100 / total));
             entries.add(new PieEntry(planned, label));
             colors.add(Color.parseColor("#2D5E85"));
+        }
+
+        if (paused > 0) {
+            entries.add(new PieEntry(paused, String.format(java.util.Locale.getDefault(), "%s   %d  •  %d%%",
+                    getString(R.string.stopped_paused), paused, paused * 100 / total)));
+            colors.add(getColor(R.color.status_paused));
+        }
+        if (dropped > 0) {
+            entries.add(new PieEntry(dropped, String.format(java.util.Locale.getDefault(), "%s   %d  •  %d%%",
+                    getString(R.string.stopped_dropped), dropped, dropped * 100 / total)));
+            colors.add(getColor(R.color.status_dropped));
         }
 
         PieDataSet dataSet = new PieDataSet(entries, "");

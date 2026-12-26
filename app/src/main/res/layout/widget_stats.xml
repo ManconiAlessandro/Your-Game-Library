@@ -86,6 +86,28 @@
                 android:textSize="10sp"
                 android:text="PLAYED"/>
         </LinearLayout>
+
+        <!-- Stopped -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical">
+            <TextView android:id="@+id/wStoppedCount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/status_stopped"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:text="0"/>
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="#88FFFFFF"
+                android:textSize="10sp"
+                android:text="STOPPED"/>
+        </LinearLayout>
     </LinearLayout>
 
     <!-- ЗАМІНЕНО: ImageView замість View для роздільної лінії -->

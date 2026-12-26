@@ -20,6 +20,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "GamesTracker"
+rootProject.name = "MyGameLibrary"
 include(":app")
  

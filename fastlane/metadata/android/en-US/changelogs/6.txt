@@ -1,0 +1,7 @@
+- New Stopped tab for games you did not finish: Paused or Dropped, with date, hours and reason
+- Explore: select several games and add them to the same list or collection
+- Statistics, widget and wheel include stopped games
+- Fixed: new games from Steam were not saved
+- Fixed: crash when saving a new game added by hand
+- Fixed: unreadable lists in dialogs with the light theme
+- Fixed: possible crash when saving while another screen reads the library

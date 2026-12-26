@@ -14,6 +14,8 @@
         <item name="android:textColorPrimary">#FFFFFF</item>
         <!-- Колір основного тексту (повідомлення) -->
         <item name="android:textColorSecondary">#AAAAAA</item>
+        <!-- List rows: the dialog is always dark, also when the phone uses the light theme -->
+        <item name="textColorAlertDialogListItem">#FFFFFF</item>
         <!-- Колір кнопок -->
         <item name="colorAccent">#58A870</item>
         <!-- Стиль кнопок (опціонально) -->

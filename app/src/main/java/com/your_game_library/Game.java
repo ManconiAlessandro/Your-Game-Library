@@ -5,6 +5,10 @@ import java.util.List;
 import java.util.Objects;
 
 public class Game {
+    /** Played but not finished: see the OUTCOME_ values. */
+    public static final String CATEGORY_STOPPED = "stopped";
+    public static final String OUTCOME_PAUSED = "paused";
+    public static final String OUTCOME_DROPPED = "dropped";
     private int id;
     private String name;
     private String category; // статус користувача: planned, playing, completed
@@ -45,6 +49,9 @@ public class Game {
     private String nintendoUrl;
     private List<String> seriesGames;
     private List<String> playtimeLogs;
+    private String stopOutcome;
+    private String dateStopped;
+    private String stopReason;
 
     @Override
     public boolean equals(Object o) {
@@ -55,6 +62,8 @@ public class Game {
                 Objects.equals(name, game.name) &&
                 Objects.equals(rating, game.rating) &&
                 Objects.equals(imagePath, game.imagePath) &&
+                Objects.equals(stopOutcome, game.stopOutcome) &&
+                Objects.equals(time, game.time) &&
                 Objects.equals(imageUrl, game.imageUrl); // Додай це
     }
 
@@ -109,6 +118,39 @@ public class Game {
     }
     public List<String> getPlaytimeLogs() { return playtimeLogs != null ? playtimeLogs : new ArrayList<>(); }
     public void setPlaytimeLogs(List<String> playtimeLogs) { this.playtimeLogs = playtimeLogs; }
+    public String getStopOutcome() { return stopOutcome; }
+    public void setStopOutcome(String stopOutcome) { this.stopOutcome = stopOutcome; }
+    public String getDateStopped() { return dateStopped; }
+    public void setDateStopped(String dateStopped) { this.dateStopped = dateStopped; }
+    public String getStopReason() { return stopReason; }
+    public void setStopReason(String stopReason) { this.stopReason = stopReason; }
+
+    public boolean isStopped() { return CATEGORY_STOPPED.equalsIgnoreCase(category); }
+    public boolean isDropped() { return isStopped() && OUTCOME_DROPPED.equals(stopOutcome); }
+    public boolean isPaused() { return isStopped() && !isDropped(); }
+
+    public void markStopped(String outcome, String date, String reason, Float hours) {
+        category = CATEGORY_STOPPED;
+        stopOutcome = outcome;
+        dateStopped = date;
+        stopReason = reason;
+        time = hours;
+    }
+
+    /** Highest value between the saved time and the playtime logbook ("date|hours"). */
+    public float getHoursPlayed() {
+        float hours = time != null ? time : 0f;
+        for (String log : getPlaytimeLogs()) {
+            String[] parts = log.split("\\|");
+            if (parts.length < 2) continue;
+            try {
+                hours = Math.max(hours, Float.parseFloat(parts[1].trim()));
+            } catch (NumberFormatException ignored) {
+                // Unreadable log entry: it does not count.
+            }
+        }
+        return hours;
+    }
     public Integer getUserRating() { return userRating; }
     public void setUserRating(int userRating) { this.userRating = userRating; }
     public String getDateStartCompleted() { return dateStartCompleted; }

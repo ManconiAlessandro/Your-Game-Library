@@ -294,13 +294,13 @@ public class MyGameDetailsActivity extends AppCompatActivity {
     }
     // 1. ДІАЛОГ ЗМІНИ СТАТУСУ ГРИ
     private void showChangeStatusDialog() {
-        String[] categories = {"planned", "playing", "beaten"};
+        String[] categories = {"planned", "playing", "completed", Game.CATEGORY_STOPPED};
         int checkedItem = java.util.Arrays.asList(categories).indexOf(game.getCategory().toLowerCase());
         int colorGreen = android.graphics.Color.parseColor("#58A870");
 
         AlertDialog dialog = new AlertDialog.Builder(this, R.style.MyDialogTheme)
                 .setTitle("Change Game Status")
-                .setSingleChoiceItems(new String[]{"Planned", "Playing", "Beaten"}, checkedItem, (d, which) -> {
+                .setSingleChoiceItems(new String[]{"Planned", "Playing", "Beaten", getString(R.string.nav_stopped)}, checkedItem, (d, which) -> {
                     String newCat = categories[which];
                     d.dismiss();
 
@@ -310,12 +310,14 @@ public class MyGameDetailsActivity extends AppCompatActivity {
                     }
 
                     // Викликаємо відповідний Bottom Sheet, який сам збереже все в БД
-                    if (newCat.equals("beaten")) {
+                    if (newCat.equals("completed")) {
                         showCompletedBottomSheet();
                     } else if (newCat.equals("playing")) {
                         showPlayingBottomSheet();
                     } else if (newCat.equals("planned")) {
                         showPlannedBottomSheet();
+                    } else {
+                        showStoppedBottomSheet();
                     }
                 })
                 .setNegativeButton("Cancel", null)
@@ -798,6 +800,16 @@ public class MyGameDetailsActivity extends AppCompatActivity {
         sheet.setContentView(view);
         sheet.show();
     }
+    private void showStoppedBottomSheet() {
+        StoppedSheet.show(this, game, (outcome, date, reason, hours) -> {
+            game.markStopped(outcome, date, reason, hours);
+            new Thread(() -> {
+                dbHelper.updateGame(game);
+                runOnUiThread(this::populateDetails);
+            }).start();
+        }, null);
+    }
+
     private void populateDetails() {
         if (isDestroyed() || isFinishing()) return;
 
@@ -808,7 +820,21 @@ public class MyGameDetailsActivity extends AppCompatActivity {
         if(game.getCategory().equals("planned")) detailsCategory.setTextColor(Color.parseColor("#2D5E85"));
         if(game.getCategory().equals("playing")) detailsCategory.setTextColor(Color.parseColor("#58A870"));
         if(game.getCategory().equals("completed")) detailsCategory.setTextColor(Color.parseColor("#fc6f03"));
-        //detailsCategory.setTextColor(Color.parseColor("#2D5E85"));
+        View userStatsStoppedContainer = findViewById(R.id.userStatsStoppedContainer);
+        userStatsStoppedContainer.setVisibility(game.isStopped() ? View.VISIBLE : View.GONE);
+        if (game.isStopped()) {
+            detailsCategory.setText(game.isDropped() ? R.string.stopped_dropped : R.string.stopped_paused);
+            detailsCategory.setTextColor(getColor(game.isDropped() ? R.color.status_dropped : R.color.status_paused));
+            ((TextView) findViewById(R.id.tvUserStopped)).setText(game.getDateStopped() != null ? game.getDateStopped() : "?");
+            ((TextView) findViewById(R.id.tvUserStopTime)).setText(game.getHoursPlayed() > 0
+                    ? String.format(Locale.ROOT, "%.1fh", game.getHoursPlayed()) : "-");
+            ((TextView) findViewById(R.id.tvUserStopReason)).setText(game.getStopReason() != null ? game.getStopReason() : "-");
+            userStatsStoppedContainer.setOnLongClickListener(v -> {
+                showStoppedBottomSheet();
+                v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                return true;
+            });
+        }
         detailsReleased.setText(game.getReleased());
 
         Button btnManageCols = findViewById(R.id.btnManageCollections);
@@ -1128,7 +1154,7 @@ public class MyGameDetailsActivity extends AppCompatActivity {
 
         // --- 2.3 ЛОГІКА ОФІЦІЙНОГО HLTB ---
         // Показуємо HLTB завжди, ОКРІМ випадку, коли гра Completed і має заповнену плашку
-        if ("completed".equalsIgnoreCase(game.getCategory()) && (game.getDateEndCompleted() != null || !compBlock.isEmpty())) {
+        if (game.isStopped() || "completed".equalsIgnoreCase(game.getCategory()) && (game.getDateEndCompleted() != null || !compBlock.isEmpty())) {
             if (hltbContainer != null) hltbContainer.setVisibility(View.GONE);
         } else {
             if (game.getHltb() != null && game.getHltb().contains("|")) {

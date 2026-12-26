@@ -79,6 +79,7 @@
 
                 <TextView android:id="@+id/tvPlayingCount" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/default_count" android:textColor="@color/status_playing" android:textSize="16sp" android:textStyle="bold" />
                 <TextView android:id="@+id/tvPlannedCount" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginHorizontal="8dp" android:text="@string/default_count" android:textColor="@color/status_planned" android:textSize="16sp" android:textStyle="bold" />
+                <TextView android:id="@+id/tvStoppedCount" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/default_count" android:textColor="@color/status_stopped" android:textSize="16sp" android:textStyle="bold" />
                 <TextView android:id="@+id/tvCompletedCount" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/default_count" android:textColor="@color/status_completed" android:textSize="16sp" android:textStyle="bold" />
             </LinearLayout>
 
@@ -132,7 +133,10 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:text="@string/nav_playing"
+                android:maxLines="1"
+                android:paddingHorizontal="2dp"
                 android:textAllCaps="false"
+                android:textSize="13sp"
                 android:textColor="@android:color/white"
                 app:backgroundTint="@color/status_playing"
                 app:cornerRadius="14dp" />
@@ -147,7 +151,10 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:text="@string/nav_planned"
+                android:maxLines="1"
+                android:paddingHorizontal="2dp"
                 android:textAllCaps="false"
+                android:textSize="13sp"
                 android:textColor="@android:color/white"
                 app:backgroundTint="@color/surface_light"
                 app:cornerRadius="14dp" />
@@ -162,7 +169,28 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:text="@string/nav_completed"
+                android:maxLines="1"
+                android:paddingHorizontal="2dp"
                 android:textAllCaps="false"
+                android:textSize="13sp"
+                android:textColor="@android:color/white"
+                app:backgroundTint="@color/surface_light"
+                app:cornerRadius="14dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/buttonStopped"
+                style="@style/Widget.MaterialComponents.Button.UnelevatedButton"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_margin="4dp"
+                android:layout_weight="1"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="@string/nav_stopped"
+                android:maxLines="1"
+                android:paddingHorizontal="2dp"
+                android:textAllCaps="false"
+                android:textSize="13sp"
                 android:textColor="@android:color/white"
                 app:backgroundTint="@color/surface_light"
                 app:cornerRadius="14dp" />

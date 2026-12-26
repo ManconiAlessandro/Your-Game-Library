@@ -126,6 +126,8 @@ public class SteamSyncService extends Service {
                         existingGame.setDateEndCompleted(lastPlayedDate);
                     } else if (existingGame.getCategory().equalsIgnoreCase("playing")) {
                         existingGame.setDateStartPlaying(lastPlayedDate);
+                    } else if (existingGame.isStopped()) {
+                        existingGame.setDateStopped(lastPlayedDate);
                     }
                 }
                 dbHelper.updateGame(existingGame);
@@ -184,20 +186,16 @@ public class SteamSyncService extends Service {
                     Float rating = (float) (igdb.aggregated_rating / 10.0);
                     String summary = (igdb.summary != null) ? igdb.summary : "";
 
-                    String targetCategory = (hoursPlayed > 0) ? "completed" : "planned";
-                    Float finalTime = (hoursPlayed > 0) ? hoursPlayed : null;
-                    String finalEndDate = (hoursPlayed > 0) ? lastPlayedDate : null;
-                    String finalAddedDate = (hoursPlayed == 0) ? today : null;
-                    List<String> playtimeLogs = doubleCheckGame.getPlaytimeLogs();
 
                     Game newGame = new Game(
-                            0, igdb.name, targetCategory, summary, rating, coverUrl,
+                            0, igdb.name, "planned", summary, rating, coverUrl,
                             new ArrayList<>(), genres, new ArrayList<>(), "", "", "",
                             new ArrayList<>(), new ArrayList<>(), "", platforms, rating,
                             "", "", "Main Game", "", "", "", new ArrayList<>(), coverUrl,
-                            null, null, finalEndDate, finalAddedDate, null, null, null, "Steam Import", 1, finalTime,
-                            playtimeLogs
+                            null, null, null, null, null, null, null, "Steam Import", 1, null,
+                            new ArrayList<>()
                     );
+                    setImportedStatus(newGame, hoursPlayed, lastPlayedDate, today);
 
                     dbHelper.addGame(newGame);
                 } else {
@@ -216,22 +214,29 @@ public class SteamSyncService extends Service {
         if (checkGame != null) return;
 
         String steamVerticalCover = "https://cdn.cloudflare.steamstatic.com/steam/apps/" + sg.appid + "/library_600x900.jpg";
-        String targetCategory = (hoursPlayed > 0) ? "completed" : "planned";
-        Float finalTime = (hoursPlayed > 0) ? hoursPlayed : null;
-        String finalEndDate = (hoursPlayed > 0) ? lastPlayedDate : null;
-        String finalAddedDate = (hoursPlayed == 0) ? today : null;
-        List<String> playtimeLogs = checkGame.getPlaytimeLogs();
+
 
         Game fallbackGame = new Game(
-                0, sg.name, targetCategory, "", 0f, steamVerticalCover,
+                0, sg.name, "planned", "", 0f, steamVerticalCover,
                 new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), "", "", "",
                 new ArrayList<>(), new ArrayList<>(), "", new ArrayList<>(), 0f,
                 "", "", "Main Game", "", "", "", new ArrayList<>(), steamVerticalCover,
-                null, null, finalEndDate, finalAddedDate, null, null, null, "Steam Import (Fallback)", 1, finalTime,
-                playtimeLogs
+                null, null, null, null, null, null, null, "Steam Import (Fallback)", 1, null,
+                new ArrayList<>()
         );
+        setImportedStatus(fallbackGame, hoursPlayed, lastPlayedDate, today);
 
         dbHelper.addGame(fallbackGame);
+    }
+
+    /** Steam knows the hours but not whether a game was finished: played games go to Paused, the user decides. */
+    static void setImportedStatus(Game game, float hoursPlayed, @Nullable String lastPlayedDate, String today) {
+        if (hoursPlayed > 0) {
+            game.markStopped(Game.OUTCOME_PAUSED, lastPlayedDate, null, hoursPlayed);
+        } else {
+            game.setCategory("planned");
+            game.setDateAddedPlanned(today);
+        }
     }
 
     private IgdbGame findBestMatch(List<IgdbGame> results, String targetName) {

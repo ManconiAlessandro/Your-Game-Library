@@ -1,4 +1,4 @@
-  Your Game Library is your ultimate companion for organizing, tracking, and reflecting on your video game collection. Powered by the IGDB database, effortlessly build your personal gaming backlog and keep track of every title you play.
+  MyGameLibrary is your ultimate companion for organizing, tracking, and reflecting on your video game collection. Powered by the IGDB database, effortlessly build your personal gaming backlog and keep track of every title you play.
 
   Key Features:
 

@@ -14,11 +14,13 @@ import java.util.List;
 public class GameDatabaseHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "games.db";
-    private static final int DATABASE_VERSION = 18;
+    private static final int DATABASE_VERSION = 19;
     private static GameDatabaseHelper instance;
 
     public GameDatabaseHelper(Context context) {
         super(context, DATABASE_NAME, null, DATABASE_VERSION);
+        // Every saved change goes straight into games.db: the backups copy only that file.
+        setWriteAheadLoggingEnabled(false);
     }
     @Override
     public void onConfigure(SQLiteDatabase db) {
@@ -66,7 +68,10 @@ public class GameDatabaseHelper extends SQLiteOpenHelper {
                 "dateEndCompleted TEXT," +
                 "dateAddedPlanned TEXT," +
                 "dateStartedPlaying TEXT," +
-                "playtimeLogs TEXT" +
+                "playtimeLogs TEXT," +
+                "stopOutcome TEXT," +
+                "dateStopped TEXT," +
+                "stopReason TEXT" +
                 ")";
         db.execSQL(CREATE_TABLE);
         db.execSQL("CREATE TABLE collections (" +
@@ -150,8 +155,14 @@ public class GameDatabaseHelper extends SQLiteOpenHelper {
                 db.execSQL("ALTER TABLE games ADD COLUMN playtimeLogs TEXT");
             } catch (Exception ignored) {}
         }
+        if (oldVersion < 19) {
+            db.execSQL("ALTER TABLE games ADD COLUMN stopOutcome TEXT");
+            db.execSQL("ALTER TABLE games ADD COLUMN dateStopped TEXT");
+            db.execSQL("ALTER TABLE games ADD COLUMN stopReason TEXT");
+        }
     }
 
+    /** One connection for all screens and threads: the methods of this class must never close it. */
     public static synchronized GameDatabaseHelper getInstance(Context context) {
         if (instance == null) {
             // Використовуємо getApplicationContext(), щоб уникнути витоку пам'яті
@@ -229,6 +240,9 @@ public class GameDatabaseHelper extends SQLiteOpenHelper {
         values.put("dateAddedPlanned", game.getDateAddedPlanned());
         values.put("dateStartedPlaying", game.getDateStartPlaying());
         values.put("playtimeLogs", String.join(",", game.getPlaytimeLogs()));
+        values.put("stopOutcome", game.getStopOutcome());
+        values.put("dateStopped", game.getDateStopped());
+        values.put("stopReason", game.getStopReason());
 
         long id = -1;
         try {
@@ -242,8 +256,6 @@ public class GameDatabaseHelper extends SQLiteOpenHelper {
             }
         } catch (Exception e) {
             Log.e("SQLITE_ERROR", "Невідома помилка при записі в БД: " + e.getMessage());
-        } finally {
-            db.close();
         }
 
         return id;
@@ -307,10 +319,14 @@ public class GameDatabaseHelper extends SQLiteOpenHelper {
         }
         //Log.d("PRIORITY_DEBUG", "Зчитано з БД: " + name + " | Колонка priority = " + priority);
 
-        return new Game(id, name, category, description, rating, imagePath, tags, genres, screenshots,
+        Game game = new Game(id, name, category, description, rating, imagePath, tags, genres, screenshots,
                 released, hltb, steamUrl, languages, similarGames, collection, platforms,
                 aggregatedRating, storyline, igdbUrl, gameCategory, xboxUrl, playstationUrl, nintendoUrl,seriesGames,imageUrl,
                 userRating, dateStartCompleted, dateEndCompleted, dateAddedPlanned, dateStartedPlaying, review, priority, type, plays, time, playtimeLogs);
+        game.setStopOutcome(cursor.getString(cursor.getColumnIndexOrThrow("stopOutcome")));
+        game.setDateStopped(cursor.getString(cursor.getColumnIndexOrThrow("dateStopped")));
+        game.setStopReason(cursor.getString(cursor.getColumnIndexOrThrow("stopReason")));
+        return game;
     }
 
     // Оновити гру
@@ -352,9 +368,11 @@ public class GameDatabaseHelper extends SQLiteOpenHelper {
         values.put("dateAddedPlanned", game.getDateAddedPlanned());
         values.put("dateStartedPlaying", game.getDateStartPlaying());
         values.put("playtimeLogs", String.join(",", game.getPlaytimeLogs()));
+        values.put("stopOutcome", game.getStopOutcome());
+        values.put("dateStopped", game.getDateStopped());
+        values.put("stopReason", game.getStopReason());
 
         int rows = db.update("games", values, "id=?", new String[]{String.valueOf(game.getId())});
-        db.close();
         return rows > 0;
     }
 
@@ -754,7 +772,6 @@ public class GameDatabaseHelper extends SQLiteOpenHelper {
         Cursor cursor = db.rawQuery("SELECT id FROM games WHERE name=?", new String[]{name});
         boolean exists = cursor.getCount() > 0;
         cursor.close();
-        db.close();
         return exists;
     }
     public String getCategoryByGameName(String name) {
@@ -776,7 +793,6 @@ public class GameDatabaseHelper extends SQLiteOpenHelper {
             }
         } finally {
             if (cursor != null) cursor.close();
-            db.close();
         }
 
         return category; // повертає null, якщо гра не знайдена
@@ -793,7 +809,6 @@ public class GameDatabaseHelper extends SQLiteOpenHelper {
         // 2. Тепер видаляємо саму гру з таблиці ігор.
         int rows = db.delete("games", "id=?", new String[]{String.valueOf(id)});
 
-        db.close();
         return rows > 0;
     }
 
@@ -898,8 +913,6 @@ public class GameDatabaseHelper extends SQLiteOpenHelper {
             Log.d("DB_HELP", "All games removed from collection ID: " + collectionId);
         } catch (Exception e) {
             Log.e("DB_HELP", "Error while removing games from collection: " + e.getMessage());
-        } finally {
-            db.close(); // Обов'язково закриваємо базу
         }
     }
     public void removeGameFromCollection(int collectionId, int gameId) {
@@ -907,7 +920,6 @@ public class GameDatabaseHelper extends SQLiteOpenHelper {
         db.delete("collection_games",
                 "collection_id = ? AND game_id = ?",
                 new String[]{String.valueOf(collectionId), String.valueOf(gameId)});
-        db.close();
     }
     public List<Integer> getCollectionIdsForGame(int gameId) {
         List<Integer> ids = new ArrayList<>();
@@ -921,7 +933,7 @@ public class GameDatabaseHelper extends SQLiteOpenHelper {
         return ids;
     }
     public class WidgetStats {
-        public int playing, planned, completed, totalTime;
+        public int playing, planned, completed, stopped, totalTime;
     }
 
     public WidgetStats getStatsForWidget() {
@@ -941,6 +953,7 @@ public class GameDatabaseHelper extends SQLiteOpenHelper {
 
                 if ("playing".equalsIgnoreCase(cat)) stats.playing++;
                 else if ("planned".equalsIgnoreCase(cat)) stats.planned++;
+                else if (Game.CATEGORY_STOPPED.equalsIgnoreCase(cat)) stats.stopped++;
                 else if ("completed".equalsIgnoreCase(cat)) {
                     stats.completed++;
 

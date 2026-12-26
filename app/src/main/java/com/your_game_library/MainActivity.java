@@ -38,10 +38,10 @@ import java.util.List;
 public class MainActivity extends AppCompatActivity {
 
     FloatingActionButton fabMain;
-    Button buttonPlanned, buttonPlaying, buttonCompleted;
+    Button buttonPlanned, buttonPlaying, buttonCompleted, buttonStopped;
     SearchView searchView;
     GameDatabaseHelper dbHelper;
-    TextView tvPlannedCount, tvPlayingCount, tvCompletedCount;
+    TextView tvPlannedCount, tvPlayingCount, tvCompletedCount, tvStoppedCount;
     View btnFilters;
     String currentCategory = "playing";
     private String currentSortCriteria = "id DESC";
@@ -70,10 +70,12 @@ public class MainActivity extends AppCompatActivity {
         buttonPlanned = findViewById(R.id.buttonPlanned);
         buttonPlaying = findViewById(R.id.buttonPlaying);
         buttonCompleted = findViewById(R.id.buttonCompleted);
+        buttonStopped = findViewById(R.id.buttonStopped);
         searchView = findViewById(R.id.searchView);
         tvPlannedCount = findViewById(R.id.tvPlannedCount);
         tvPlayingCount = findViewById(R.id.tvPlayingCount);
         tvCompletedCount = findViewById(R.id.tvCompletedCount);
+        tvStoppedCount = findViewById(R.id.tvStoppedCount);
         btnFilters = findViewById(R.id.btnFilters);
         FloatingActionButton fabUp = findViewById(R.id.fabScrollToTop);
 
@@ -92,13 +94,14 @@ public class MainActivity extends AppCompatActivity {
         viewPager.setAdapter(pagerAdapter);
 
         viewPager.setUserInputEnabled(true);
-// Keeps all 3 fragments (0, 1, 2) loaded in memory so swiping doesn't reload them
-        viewPager.setOffscreenPageLimit(2);
+// Keeps all 4 fragments (0, 1, 2, 3) loaded in memory so swiping doesn't reload them
+        viewPager.setOffscreenPageLimit(3);
 
         // 4. Connect category buttons with ViewPager
         buttonPlaying.setOnClickListener(v -> viewPager.setCurrentItem(0));
         buttonPlanned.setOnClickListener(v -> viewPager.setCurrentItem(1));
         buttonCompleted.setOnClickListener(v -> viewPager.setCurrentItem(2));
+        buttonStopped.setOnClickListener(v -> viewPager.setCurrentItem(3));
         updateWidget();
 
         viewPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
@@ -110,6 +113,7 @@ public class MainActivity extends AppCompatActivity {
                     case 0: currentCategory = "playing"; break;
                     case 1: currentCategory = "planned"; break;
                     case 2: currentCategory = "completed"; break;
+                    case 3: currentCategory = Game.CATEGORY_STOPPED; break;
                 }
 
                 updateButtonColors(currentCategory);
@@ -301,7 +305,7 @@ public class MainActivity extends AppCompatActivity {
                 .putBoolean(KEY_IS_ASCENDING, isAscending)
                 .apply();
 
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < 4; i++) {
             Fragment f = getSupportFragmentManager().findFragmentByTag("f" + i);
             if (f instanceof GameListFragment) {
                 ((GameListFragment) f).refreshData(
@@ -519,6 +523,7 @@ public class MainActivity extends AppCompatActivity {
         buttonPlaying.setBackgroundTintList(ColorStateList.valueOf(inactiveColor));
         buttonPlanned.setBackgroundTintList(ColorStateList.valueOf(inactiveColor));
         buttonCompleted.setBackgroundTintList(ColorStateList.valueOf(inactiveColor));
+        buttonStopped.setBackgroundTintList(ColorStateList.valueOf(inactiveColor));
 
         switch (activeCategory) {
             case "playing":
@@ -529,6 +534,9 @@ public class MainActivity extends AppCompatActivity {
                 break;
             case "completed":
                 buttonCompleted.setBackgroundTintList(ColorStateList.valueOf(completedColor));
+                break;
+            case Game.CATEGORY_STOPPED:
+                buttonStopped.setBackgroundTintList(ColorStateList.valueOf(getColor(R.color.status_stopped)));
                 break;
         }
     }
@@ -592,6 +600,7 @@ public class MainActivity extends AppCompatActivity {
                 selectedLanguageFilter
         );
 
+        tvStoppedCount.setVisibility(View.GONE);
         if (currentCategory.equals("playing")) {
             tvPlayingCount.setText(String.valueOf(count));
             tvPlayingCount.setVisibility(View.VISIBLE);
@@ -607,6 +616,12 @@ public class MainActivity extends AppCompatActivity {
             tvCompletedCount.setVisibility(View.VISIBLE);
             tvPlayingCount.setVisibility(View.GONE);
             tvPlannedCount.setVisibility(View.GONE);
+        } else if (currentCategory.equals(Game.CATEGORY_STOPPED)) {
+            tvStoppedCount.setText(String.valueOf(count));
+            tvStoppedCount.setVisibility(View.VISIBLE);
+            tvPlayingCount.setVisibility(View.GONE);
+            tvPlannedCount.setVisibility(View.GONE);
+            tvCompletedCount.setVisibility(View.GONE);
         }
     }
 
@@ -699,13 +714,14 @@ public class MainActivity extends AppCompatActivity {
                 case 0: return GameListFragment.newInstance("playing");
                 case 1: return GameListFragment.newInstance("planned");
                 case 2: return GameListFragment.newInstance("completed");
+                case 3: return GameListFragment.newInstance(Game.CATEGORY_STOPPED);
                 default: return GameListFragment.newInstance("playing");
             }
         }
 
         @Override
         public int getItemCount() {
-            return 3;
+            return 4;
         }
     }
 }
